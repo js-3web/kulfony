@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Kulfony – Wielka Wyprawa</title>
+<style>
+html,body{margin:0;height:100%;background:#1a1a22;color:#eee;font-family:sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#000;border:4px solid #444;border-radius:6px;display:block}
+#pad{display:none;width:100%;max-width:520px;justify-content:space-between;align-items:center;padding:10px 16px;box-sizing:border-box}
+@media (pointer:coarse){#pad{display:flex}#help{display:none}}
+.dpad{display:grid;grid-template-columns:54px 54px 54px;grid-template-rows:54px 54px 54px;gap:2px}
+.btn{background:#3a3a48;border:2px solid #555;border-radius:10px;color:#ddd;font-weight:bold;font-size:18px;display:flex;align-items:center;justify-content:center}
+.btn.on{background:#6a6a85}
+.ab{display:flex;gap:14px;align-items:center}
+.round{width:64px;height:64px;border-radius:50%;background:#a03040}
+.mid{display:flex;flex-direction:column;gap:10px}
+.small{padding:6px 10px;font-size:12px;border-radius:14px}
+#nameBox{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.7)}
+#nameBox div{background:#f8f8f0;color:#222;padding:20px;border:4px solid #303030;border-radius:8px;text-align:center;font-family:"Courier New",monospace;font-weight:bold}
+#nameBox input{font-size:22px;font-family:inherit;width:11ch;text-transform:uppercase;padding:4px;margin:10px 0;display:block}
+#nameBox button{font-size:18px;font-family:inherit;padding:6px 18px}
+#help{font-size:12px;color:#889;margin-top:8px;text-align:center}
+.ovl{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,10,20,.85);z-index:10}
+.card{background:#f8f8f0;color:#222;padding:22px 26px;border:4px solid #303030;border-radius:8px;text-align:center;font-family:"Courier New",monospace;font-weight:bold;min-width:300px}
+.card h2{margin:0 0 14px;font-size:20px}
+.card button{font-family:inherit;font-weight:bold;font-size:16px;padding:8px 14px;margin:4px;border:3px solid #303030;border-radius:6px;background:#e8e8f0;cursor:pointer}
+.card button.sel{background:#f8d040}
+.card input{font-family:inherit;font-size:18px;padding:6px;margin:12px 0;width:14ch;display:block;margin-left:auto;margin-right:auto}
+#loginErr{color:#c02020;min-height:1.2em;font-size:14px}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+  <div id="help">Strzałki/WASD – ruch • Z/Spacja – A • X/Esc – B (trzymaj B = bieg) • Enter – START (menu) • M – muzyka</div>
+  <div id="pad">
+    <div class="dpad">
+      <div></div><div class="btn" data-k="up">▲</div><div></div>
+      <div class="btn" data-k="left">◀</div><div></div><div class="btn" data-k="right">▶</div>
+      <div></div><div class="btn" data-k="down">▼</div><div></div>
+    </div>
+    <div class="mid">
+      <div class="btn small" data-k="start">START</div>
+      <div class="btn small" data-k="mute">♪</div>
+    </div>
+    <div class="ab">
+      <div class="btn round" data-k="b">B</div>
+      <div class="btn round" data-k="a" style="margin-bottom:30px">A</div>
+    </div>
+  </div>
+</div>
+<div id="loginBox" class="ovl"><div class="card">
+  <h2>KTO GRA?</h2>
+  <div id="loginNames"><button data-n="FRANEK">FRANEK</button><button data-n="TYMEK">TYMEK</button><button data-n="TATA">TATA</button></div>
+  <input id="loginPass" type="password" placeholder="hasło" autocomplete="current-password">
+  <button id="loginOk">ZALOGUJ</button>
+  <div id="loginErr"></div>
+</div></div>
+<div id="admin"></div>
+<div id="nameBox"><div>JAK MASZ NA IMIĘ?<input id="nameInp" maxlength="10" autocomplete="off"><button id="nameOk">OK</button></div></div>
+
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<script src="online.js"></script>
+<script src="admin.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   KULFONY – Wielka Wyprawa   (etap 1: prototyp jednoosobowy, offline)
+   Cały kod w jednym pliku. Sekcje:
+   1. Ustawienia i narzędzia    6. Mapy i postacie
+   2. Sterowanie                7. Widżety (okna dialogowe, menu)
+   3. Dźwięk (chiptune)         8. Świat (chodzenie, rozmowy)
+   4. Grafika (piksele)         9. Walka
+   5. Dane gry (Kulfony, ruchy) 10. Ekrany i pętla gry
+   ===================================================================== */
+
+// ---------- 1. USTAWIENIA I NARZĘDZIA ----------
+const GAME_NAME = 'KULFONY';          // nazwa gry – zmień tutaj, jeśli chcesz inną
+const W = 320, H = 288, T = 32;       // ekran 10×9 kafli, jak w Game Boyu (×2)
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const ctx = cv.getContext('2d');
+const rnd = Math.random, ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+const OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
+const FONT = 'bold 15px "Courier New", Courier, monospace';
+let frame = 0, scene = 'title', busy = 0, FADE = 0, screenFlash = 0;
+let G = null;        // stan gry zapisywany do pamięci przeglądarki
+let B = null;        // stan bieżącej walki
+let EV = null;       // stan ewolucji
+const P = { moving: false, off: 0, mdir: 'down', banner: null, bumpT: 0 };
+const memo = {};     // zapamiętane pozycje kursorów w menu
+const stack = [];    // stos widżetów (okienek) – aktywny jest ostatni
+
+function resize() {
+  const pad = document.getElementById('pad');
+  const padH = getComputedStyle(pad).display === 'none' ? 40 : pad.offsetHeight + 10;
+  const availH = innerHeight - padH - 20, availW = innerWidth - 16;
+  const w = Math.max(160, Math.min(availW, availH * W / H));
+  cv.style.width = w + 'px'; cv.style.height = (w * H / W) + 'px';
+}
+addEventListener('resize', resize);
+
+// ---------- 2. STEROWANIE ----------
+const keys = {}, pressed = new Set();
+const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left',
+  ArrowRight: 'right', KeyD: 'right', KeyZ: 'a', Space: 'a', KeyX: 'b', Escape: 'b', Backspace: 'b',
+  Enter: 'start', KeyM: 'mute' };
+function press(k) {
+  Sound.unlock();
+  if (k === 'mute') { toggleMute(); return; }
+  if (!keys[k]) pressed.add(k);
+  keys[k] = true;
+}
+function release(k) { keys[k] = false; }
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = KEYMAP[e.code]; if (!k) return;
+  e.preventDefault();
+  if (e.repeat) { if (DIRS[k]) pressed.add(k); return; }
+  press(k);
+});
+addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) release(k); });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+document.querySelectorAll('[data-k]').forEach(b => {
+  const k = b.dataset.k;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); press(k); b.classList.add('on'); });
+  const up = () => { release(k); b.classList.remove('on'); };
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
+});
+function take(k) { if (pressed.has(k)) { pressed.delete(k); return true; } return false; }
+
+// ---------- 3. DŹWIĘK (chiptune jak w Game Boyu) ----------
+// Muzyka to własne, oryginalne melodie. Kanały: fala prostokątna (melodia),
+// trójkątna (bas) i szum (perkusja) – te same, które miał Game Boy.
+const NOTE_IDX = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 };
+function nf(s) {
+  const m = /^([A-G])(#|b)?(\d)$/.exec(s); if (!m) return 0;
+  const n = NOTE_IDX[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (m[3] - 4) * 12;
+  return 440 * Math.pow(2, n / 12);
+}
+function mel(str) { return str.replace(/\|/g, ' ').trim().split(/\s+/).map(t => { const [n, l] = t.split(':'); return [n === '-' ? 0 : nf(n), +(l || 1)]; }); }
+function drums(pat, bars) { const o = []; for (let i = 0; i < bars; i++) for (const c of pat) o.push([c === '-' ? 0 : c, 1]); return o; }
+const SONGS = {
+  town: { bpm: 120, loop: true, ch: [
+    { type: 'sq', duty: 0.25, vol: 0.45, notes: mel('E5 G5 C6 G5 | A5:2 G5:2 | F5 E5 D5 E5 | C5:4 | E5 G5 C6 G5 | A5:2 B5:2 | C6 B5 A5 G5 | G5:4 | F5 A5 C6 A5 | G5:2 E5:2 | D5 E5 F5 D5 | E5:4 | D5 F5 A5 G5 | E5:2 C5:2 | D5 D5 G4 B4 | C5:4') },
+    { type: 'tri', vol: 0.7, notes: mel('C3:2 G3:2 | F3:2 C3:2 | F3:2 G3:2 | C3:2 G2:2 | C3:2 G3:2 | F3:2 G3:2 | A3:2 F3:2 | G3:2 G2:2 | F3:2 C4:2 | E3:2 C3:2 | D3:2 G3:2 | C3:2 E3:2 | D3:2 F3:2 | C3:2 A2:2 | G2:2 G3:2 | C3:4') }] },
+  route: { bpm: 132, loop: true, ch: [
+    { type: 'sq', duty: 0.25, vol: 0.45, notes: mel('G4 B4 D5 G5 | F#5:2 D5:2 | E5 D5 C5 B4 | A4:4 | G4 B4 D5 G5 | A5:2 F#5:2 | G5 F#5 E5 F#5 | D5:4 | E5 E5 G5 E5 | D5:2 B4:2 | C5 C5 E5 C5 | B4:2 G4:2 | A4 B4 C5 D5 | E5 D5 C5 A4 | F#4 G4 A4 F#4 | G4:4') },
+    { type: 'tri', vol: 0.7, notes: mel('G2:2 D3:2 | D3:2 A2:2 | C3:2 G2:2 | D3:2 D2:2 | G2:2 D3:2 | D3:2 A2:2 | E3:2 C3:2 | D3:2 D2:2 | C3:2 G3:2 | G2:2 D3:2 | A2:2 E3:2 | E2:2 B2:2 | F#2:2 A2:2 | C3:2 A2:2 | D3:2 D2:2 | G2:4') },
+    { type: 'noise', vol: 0.18, notes: drums('K-S-', 16) }] },
+  battle: { bpm: 160, loop: true, ch: [
+    { type: 'sq', duty: 0.5, vol: 0.4, notes: mel('E5 E5 D5 E5 | G5 E5 D5 B4 | C5 C5 B4 C5 | D5 C5 B4 A4 | E5 E5 D5 E5 | G5 A5 B5 G5 | F#5 E5 D#5 F#5 | E5:4 | B4 E5 G5 E5 | B4 E5 G5 B5 | A5 G5 F#5 E5 | D#5:2 B4:2 | C5 E5 A5 E5 | B4 D#5 F#5 B5 | A5 G5 F#5 D#5 | E5:4') },
+    { type: 'tri', vol: 0.75, notes: mel('E2 E3 E2 E3 | E2 E3 E2 E3 | A2 A3 A2 A3 | A2 A3 B2 B3 | E2 E3 E2 E3 | C3 C4 C3 C4 | B2 B3 B2 B3 | E2 E3 E2 E3 | E2 E3 E2 E3 | G2 G3 G2 G3 | A2 A3 A2 A3 | B2 B3 B2 B3 | A2 A3 A2 A3 | B2 B3 B2 B3 | B2 B3 B2 B3 | E2 E3 E2 B2') },
+    { type: 'noise', vol: 0.25, notes: drums('KSKS', 16) }] },
+  leader: null, // ustawiane niżej (szybsza wersja muzyki walki)
+  victory: { bpm: 140, loop: false, ch: [
+    { type: 'sq', duty: 0.25, vol: 0.45, notes: mel('C5 E5 G5 C6:2 G5 C6:4 -:2') },
+    { type: 'tri', vol: 0.7, notes: mel('C3:2 E3:2 G3:2 C3:6') }] },
+  heal: { bpm: 140, loop: false, ch: [
+    { type: 'sq', duty: 0.25, vol: 0.45, notes: mel('C5 E5 G5 E5 C6:4') },
+    { type: 'tri', vol: 0.7, notes: mel('C3:4 G3:4') }] }
+};
+SONGS.leader = Object.assign({}, SONGS.battle, { bpm: 178 });
+
+const Sound = {
+  ac: null, master: null, muted: false, cur: null, want: null, seq: null, timer: null, pulse: {}, noiseBuf: null,
+  unlock() {
+    if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try { this.ac = new AC(); } catch (e) { return; }
+    this.master = this.ac.createGain(); this.master.gain.value = this.muted ? 0 : 0.18;
+    this.master.connect(this.ac.destination);
+    for (const d of [0.125, 0.25, 0.5]) this.pulse[d] = this.mkPulse(d);
+    const len = this.ac.sampleRate * 0.5;
+    this.noiseBuf = this.ac.createBuffer(1, len, this.ac.sampleRate);
+    const ch = this.noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    if (this.want) { const w = this.want; this.want = null; this.cur = null; this.play(w); }
+  },
+  mkPulse(d) { // fala prostokątna o wypełnieniu d (12,5% / 25% / 50%) – szereg Fouriera
+    const n = 32, re = new Float32Array(n), im = new Float32Array(n);
+    for (let i = 1; i < n; i++) re[i] = 2 / (i * Math.PI) * Math.sin(i * Math.PI * d);
+    return this.ac.createPeriodicWave(re, im);
+  },
+  play(name) {
+    if (this.cur === name) return;
+    this.cur = name; this.stop();
+    if (!this.ac) { this.want = name; return; }
+    const s = SONGS[name]; if (!s) return;
+    const t0 = this.ac.currentTime + 0.05;
+    this.seq = { s, step: 60 / s.bpm / 2, ch: s.ch.map(c => Object.assign({ i: 0, t: t0 }, c)) };
+    this.timer = setInterval(() => this.tick(), 25); this.tick();
+  },
+  stop() { if (this.timer) clearInterval(this.timer); this.timer = null; this.seq = null; },
+  tick() {
+    const q = this.seq; if (!q) return;
+    const now = this.ac.currentTime; let alive = false;
+    for (const c of q.ch) {
+      if (c.t < now - 0.2) c.t = now; // karta była w tle – nie nadrabiaj zaległych nut
+      while (c.i < c.notes.length && c.t < now + 0.15) {
+        const [f, len] = c.notes[c.i], dur = len * q.step;
+        if (f) this.note(c, f, c.t, dur);
+        c.t += dur; c.i++;
+        if (c.i >= c.notes.length && q.s.loop) c.i = 0;
+      }
+      if (c.i < c.notes.length) alive = true;
+    }
+    if (!alive) { this.stop(); }
+  },
+  note(c, f, t, dur) {
+    const a = this.ac, g = a.createGain(); g.connect(this.master);
+    if (c.type === 'noise') {
+      const s = a.createBufferSource(); s.buffer = this.noiseBuf;
+      const fl = a.createBiquadFilter(); fl.type = f === 'K' ? 'lowpass' : 'highpass'; fl.frequency.value = f === 'K' ? 400 : 3000;
+      s.connect(fl); fl.connect(g);
+      const d = f === 'K' ? 0.12 : 0.07;
+      g.gain.setValueAtTime(c.vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      s.start(t); s.stop(t + d + 0.02); return;
+    }
+    const o = a.createOscillator();
+    if (c.type === 'tri') o.type = 'triangle'; else o.setPeriodicWave(this.pulse[c.duty || 0.25]);
+    o.frequency.value = f; o.connect(g);
+    const end = t + dur * 0.9;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(c.vol, t + 0.005);
+    g.gain.setValueAtTime(c.vol * 0.8, Math.max(t + 0.006, end - 0.03)); g.gain.linearRampToValueAtTime(0, end);
+    o.start(t); o.stop(end + 0.01);
+  },
+  sfx(type) {
+    if (!this.ac || this.muted) return;
+    const t = this.ac.currentTime;
+    if (type === 'blip') this.note({ type: 'sq', duty: 0.5, vol: 0.25 }, 1320, t, 0.04);
+    else if (type === 'bump') this.note({ type: 'sq', duty: 0.5, vol: 0.3 }, 110, t, 0.08);
+    else if (type === 'hit') { this.note({ type: 'noise', vol: 0.7 }, 'K', t, 0.1); this.note({ type: 'noise', vol: 0.5 }, 'S', t + 0.04, 0.1); }
+    else if (type === 'ball') { this.note({ type: 'sq', duty: 0.25, vol: 0.3 }, 660, t, 0.06); this.note({ type: 'sq', duty: 0.25, vol: 0.3 }, 990, t + 0.07, 0.08); }
+    else if (type === 'up') { [523, 659, 784, 1047].forEach((f, i) => this.note({ type: 'sq', duty: 0.25, vol: 0.3 }, f, t + i * 0.07, 0.07)); }
+  }
+};
+function toggleMute() {
+  Sound.muted = !Sound.muted;
+  if (Sound.master) Sound.master.gain.value = Sound.muted ? 0 : 0.18;
+  try { localStorage.setItem('kulfony_mute', Sound.muted ? '1' : '0'); } catch (e) {}
+}
+try { Sound.muted = localStorage.getItem('kulfony_mute') === '1'; } catch (e) {}
+
+// ---------- 4. GRAFIKA (piksel-art rysowany z tekstowych szablonów) ----------
+// Każdy szablon to 16 wierszy po 16 znaków. Litery oznaczają kolory:
+// k = kontur, w = biały, a/b/c = kolory z palety stworka, d/h = dodatkowe.
+const TPL = {
+  fox: [
+    '................',
+    '..k.......k.....',
+    '.kak.....kak....',
+    '.kaak...kaak....',
+    '.kaaakkkaaak..cc',
+    '.kaaaaaaaaak.cck',
+    'kaawkaaawkaak.ck',
+    'kaakkaaakkaakcbk',
+    'kaaaaakaaaaakcbk',
+    '.kbbaaaaabbk.kak',
+    '..kbbbbbbbk.kaak',
+    '...kaaaaaakkaak.',
+    '...kaakkaakkkk..',
+    '...kak..kak.....',
+    '....k....k......',
+    '................'],
+  axo: [
+    '................',
+    '.c............c.',
+    '.cc..kkkkkk..cc.',
+    '..ckkaaaaaakkc..',
+    '..kaaaaaaaaaak..',
+    '.ckawkaaaawkakc.',
+    '.kaakkaaaakkaak.',
+    '.kaaaaakkaaaaak.',
+    '..kaaaaaaaaaak..',
+    '..kbbbbbbbbbbk..',
+    '.kabbbbbbbbbbak.',
+    '.kaakbbbbbbkaak.',
+    '..kk.kaaaak.kk..',
+    '.....kak.kak....',
+    '......k...k.....',
+    '................'],
+  cat: [
+    '....cc.....cc...',
+    '...kcck...kcck..',
+    '...kcak...kack..',
+    '...kaak...kaak..',
+    '...kaaakkkaaak..',
+    '..kaaaaaaaaaaak.',
+    '..kawkaaaaawkak.',
+    '..kaakkaaakkaak.',
+    '..kaaaaabaaaaak.',
+    '...kaaaakaaaak..',
+    '....kbbbbbbbk.ck',
+    '...kabbbbbbbakck',
+    '...kaakbbbkaakk.',
+    '...kak.kkk.kak..',
+    '....k.......k...',
+    '................'],
+  mouse: [
+    '................',
+    '.kkk.......kkk..',
+    'kbbbk.....kbbbk.',
+    'kbcbk.....kbcbk.',
+    'kbbbkkkkkkkbbbk.',
+    '.kkkaaaaaaakkk..',
+    '...kawkaaawkak..',
+    '...kaakkakkaak..',
+    '...kaaaakaaaak..',
+    '....kaacccaak...',
+    '....kaaaaaaak...',
+    '...kaaaaaaaaak.k',
+    '...kaaaaaaaaakk.',
+    '....kaakkkaak...',
+    '....kk.....kk...',
+    '................'],
+  bird: [
+    '................',
+    '.....kkkkk......',
+    '....kaaaaak.....',
+    '...kaaawkaak....',
+    '...kaaakkaakccc.',
+    '...kaaaaaakccc..',
+    '..kkaaaaaaakk...',
+    '.kbbkaaaaaakbk..',
+    'kbbbbkaaaakbbbk.',
+    'kbbbbkaaaakbbbbk',
+    '.kbbkaaaaaakbbk.',
+    '..kk.kaaaak.kk..',
+    '......kcck......',
+    '.....kc..ck.....',
+    '................',
+    '................'],
+  beetle: [
+    '................',
+    '...k........k...',
+    '....k......k....',
+    '.....kkkkkk.....',
+    '....kaaaaaak....',
+    '...kawkaawkak...',
+    '...kaakaakkak...',
+    '..kkkkkkkkkkkk..',
+    '.kbbbbbkbbbbbbk.',
+    'kbbcbbbkbbbcbbbk',
+    'kbbbbbbkbbbbbbbk',
+    'kbbbcbbkbbcbbbbk',
+    '.kbbbbbkbbbbbbk.',
+    '.k.kkkkkkkkkk.k.',
+    'k..k........k..k',
+    '................'],
+  snail: [
+    '................',
+    '..k...k.........',
+    '..c...c.........',
+    '..k...k..kkkkk..',
+    '..ka.kak.kbbbbbk',
+    '..kaaaak.kbcccbk',
+    '..kawwak.kbcbbck',
+    '..kakkak.kbccbck',
+    '..kaaaakkkbbbcbk',
+    '..kaaaaaaakbbbk.',
+    '.kaaaaaaaaakkk..',
+    'kaaaaaaaaaaaak..',
+    'kkkkkkkkkkkkk...',
+    '................',
+    '................',
+    '................'],
+  mole: [
+    '................',
+    '................',
+    '.....kkkkkk.....',
+    '....kaaaaaak....',
+    '...kaaaaaaaak...',
+    '..kaakkaakkaak..',
+    '..kaakwaakwaak..',
+    '..kaaaaccaaaak..',
+    '.kkaaacbbcaaakk.',
+    'kwwkaaaccaaakwwk',
+    'kwkwkaaaaaakwkwk',
+    '.kk.kaaaaaak.kk.',
+    '....kbbbbbbk....',
+    '...kaakkkkaak...',
+    '...kkk....kkk...',
+    '................'],
+  // postacie ludzi: a=skóra, b=koszulka, c=czapka, d=spodnie, h=włosy
+  hd: [
+    '....kkkkkkkk....',
+    '...kcccccccck...',
+    '..kcccccccccck..',
+    '..kkkkkkkkkkkk..',
+    '...khaaaaaahk...',
+    '...kakaaaakak...',
+    '...kaaaaaaaak...',
+    '....kaaaaaak....',
+    '...kbbbbbbbbk...',
+    '..kabbbbbbbbak..',
+    '..kakbbbbbbkak..',
+    '...kkbbbbbbkk...',
+    '....kddddddk....',
+    '....kddkkddk....',
+    '....kkk..kkk....',
+    '................'],
+  hu: [
+    '....kkkkkkkk....',
+    '...kcccccccck...',
+    '..kcccccccccck..',
+    '..kkkkkkkkkkkk..',
+    '...khhhhhhhhk...',
+    '...khhhhhhhhk...',
+    '...khhhhhhhhk...',
+    '....khhhhhhk....',
+    '...kbbbbbbbbk...',
+    '..kabbbbbbbbak..',
+    '..kakbbbbbbkak..',
+    '...kkbbbbbbkk...',
+    '....kddddddk....',
+    '....kddkkddk....',
+    '....kkk..kkk....',
+    '................'],
+  hl: [
+    '....kkkkkkkk....',
+    '...kcccccccck...',
+    '.kccccccccccck..',
+    '..kkkkkkkkkkkk..',
+    '...kaaaaahhhk...',
+    '...kakaaaahhk...',
+    '...kaaaaaaahk...',
+    '....kaaaaaak....',
+    '....kbbbbbbk....',
+    '....kbbaabbk....',
+    '....kbbaabbk....',
+    '....kkbbbbkk....',
+    '....kddddddk....',
+    '....kddkkddk....',
+    '....kkk..kkk....',
+    '................']
+};
+const OUT = '#282828';
+const sprCache = {};
+function sprite(tpl, pal, flip) {
+  const key = tpl + '|' + pal.join(',') + (flip ? '|f' : '');
+  if (sprCache[key]) return sprCache[key];
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const g = c.getContext('2d'), rows = TPL[tpl];
+  const map = { k: OUT, w: '#ffffff', a: pal[0], b: pal[1], c: pal[2], d: pal[3] || '#404060', h: pal[4] || '#583818' };
+  for (let y = 0; y < 16; y++) {
+    const row = (rows[y] || '').padEnd(16, '.').slice(0, 16);
+    for (let x = 0; x < 16; x++) {
+      const col = map[row[x]];
+      if (col) { g.fillStyle = col; g.fillRect(flip ? 15 - x : x, y, 1, 1); }
+    }
+  }
+  return (sprCache[key] = c);
+}
+function mkTile(ch, an) {
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const g = c.getContext('2d'), p = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const grass = () => { p(0, 0, 16, 16, '#88d070'); p(3, 4, 1, 1, '#68b050'); p(11, 2, 1, 1, '#68b050'); p(7, 11, 1, 1, '#68b050'); p(13, 13, 1, 1, '#68b050'); p(2, 13, 1, 1, '#a8e090'); };
+  switch (ch) {
+    case '.': grass(); break;
+    case ',': p(0, 0, 16, 16, '#58a848');
+      for (const [x, y] of [[1, 3], [6, 1], [11, 4], [3, 9], [9, 8], [13, 10], [6, 12]]) {
+        p(x, y + 2, 1, 3, '#2f7030'); p(x + 1, y, 1, 5, '#2f7030'); p(x + 2, y + 2, 1, 3, '#2f7030'); p(x + 1, y + 1, 1, 2, '#90e070');
+      } break;
+    case 'f': { grass(); const fc = an ? ['#f86060', '#f8e040'] : ['#f8e040', '#f86060'];
+      p(3, 3, 3, 3, fc[0]); p(4, 4, 1, 1, '#fff'); p(10, 9, 3, 3, fc[1]); p(11, 10, 1, 1, '#fff'); break; }
+    case '=': p(0, 0, 16, 16, '#e8d098'); p(3, 5, 1, 1, '#c8b078'); p(12, 3, 1, 1, '#c8b078'); p(8, 12, 1, 1, '#c8b078'); break;
+    case '~': { p(0, 0, 16, 16, '#4890e0'); const o = an ? 2 : 0; p(2 + o, 4, 5, 1, '#a0d0f8'); p(9 - o, 10, 5, 1, '#a0d0f8'); break; }
+    case 'T': grass(); p(6, 11, 4, 5, '#7a4a2a'); p(2, 1, 12, 10, '#2f7a3a'); p(1, 3, 14, 6, '#2f7a3a'); p(4, 2, 4, 3, '#4a9a4a'); p(1, 10, 14, 1, '#1f5a2a'); break;
+    case 'R': p(0, 0, 16, 16, '#d05048'); for (let y = 3; y < 16; y += 4) p(0, y, 16, 1, '#a03830'); break;
+    case 'H': p(0, 0, 16, 16, '#f0e8d0'); p(0, 0, 16, 2, '#a03830'); p(4, 5, 8, 6, '#6090c0'); p(4, 5, 8, 1, '#305070'); p(7, 5, 1, 6, '#305070'); p(0, 15, 16, 1, '#b0a890'); break;
+    case 'D': case 'C': case 'G':
+      p(0, 0, 16, 16, '#f0e8d0'); p(0, 0, 16, 2, '#a03830');
+      p(4, 4, 8, 12, ch === 'G' ? '#606070' : '#8a5a30'); p(5, 5, 6, 11, ch === 'G' ? '#9090a0' : '#a06a38'); p(9, 10, 1, 1, '#f8d040');
+      if (ch === 'C') { p(5, 0, 6, 4, '#f8f8f8'); p(7, 0, 2, 4, '#e03040'); p(5, 1, 6, 2, '#e03040'); }
+      if (ch === 'G') { p(5, 0, 6, 4, '#f8d040'); p(7, 1, 2, 2, '#806000'); }
+      break;
+    case 'S': grass(); p(7, 9, 2, 7, '#7a4a2a'); p(2, 3, 12, 7, '#a87040'); p(3, 4, 10, 5, '#c89050'); p(4, 5, 8, 1, '#7a4a2a'); p(4, 7, 6, 1, '#7a4a2a'); break;
+    default: p(0, 0, 16, 16, '#000');
+  }
+  return c;
+}
+const tileCache = {};
+function tileImg(ch, an) { const k = ch + an; return tileCache[k] || (tileCache[k] = mkTile(ch, an)); }
+
+function txt(s, x, y, col = '#202020', font = FONT, align = 'left') {
+  ctx.font = font; ctx.fillStyle = col; ctx.textBaseline = 'top'; ctx.textAlign = align; ctx.fillText(s, x, y); ctx.textAlign = 'left';
+}
+function box(x, y, w, h) {
+  ctx.fillStyle = '#f8f8f0'; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#303030'; ctx.fillRect(x, y, w, 3); ctx.fillRect(x, y + h - 3, w, 3); ctx.fillRect(x, y, 3, h); ctx.fillRect(x + w - 3, y, 3, h);
+  ctx.fillStyle = '#7888b0'; ctx.fillRect(x + 5, y + 5, w - 10, 1); ctx.fillRect(x + 5, y + h - 6, w - 10, 1); ctx.fillRect(x + 5, y + 5, 1, h - 10); ctx.fillRect(x + w - 6, y + 5, 1, h - 10);
+}
+function arrowR(x, y) { ctx.fillStyle = '#202020'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8, y + 6); ctx.lineTo(x, y + 12); ctx.fill(); }
+function arrowD(x, y) { ctx.fillStyle = '#202020'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 12, y); ctx.lineTo(x + 6, y + 8); ctx.fill(); }
+function wrap(text, maxW) {
+  ctx.font = FONT; const out = [];
+  for (const para of String(text).split('\n')) {
+    let line = '';
+    for (const w of para.split(' ')) {
+      const t = line ? line + ' ' + w : w;
+      if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t;
+    }
+    out.push(line);
+  }
+  return out;
+}
+function hpBar(x, y, w, m, hpVal) {
+  const r = Math.max(0, hpVal) / m.maxhp;
+  ctx.fillStyle = '#303030'; ctx.fillRect(x - 1, y - 1, w + 2, 8);
+  ctx.fillStyle = '#e8e8e8'; ctx.fillRect(x, y, w, 6);
+  ctx.fillStyle = r > 0.5 ? '#40c048' : r > 0.2 ? '#f0c020' : '#e83830';
+  ctx.fillRect(x, y, Math.ceil(w * r), 6);
+}
+function drawBall(x, y) {
+  ctx.fillStyle = OUT; ctx.fillRect(x - 9, y - 9, 18, 18);
+  ctx.fillStyle = '#9050d0'; ctx.fillRect(x - 7, y - 7, 14, 6);
+  ctx.fillStyle = '#f8f8f8'; ctx.fillRect(x - 7, y + 1, 14, 6);
+  ctx.fillStyle = OUT; ctx.fillRect(x - 7, y - 1, 14, 2);
+  ctx.fillStyle = '#f8f8f8'; ctx.fillRect(x - 2, y - 2, 4, 4);
+}
+
+// ---------- 5. DANE GRY ----------
+const TYPES = ['NORMALNY', 'OGIEŃ', 'WODA', 'TRAWA', 'LATAJĄCY', 'ROBAL', 'ZIEMNY'];
+const EFF = { // skuteczność: atakujący → broniący się
+  'OGIEŃ': { 'TRAWA': 2, 'ROBAL': 2, 'WODA': .5, 'OGIEŃ': .5 },
+  'WODA': { 'OGIEŃ': 2, 'ZIEMNY': 2, 'WODA': .5, 'TRAWA': .5 },
+  'TRAWA': { 'WODA': 2, 'ZIEMNY': 2, 'OGIEŃ': .5, 'TRAWA': .5, 'LATAJĄCY': .5, 'ROBAL': .5 },
+  'LATAJĄCY': { 'TRAWA': 2, 'ROBAL': 2 },
+  'ROBAL': { 'TRAWA': 2, 'OGIEŃ': .5, 'LATAJĄCY': .5 },
+  'ZIEMNY': { 'OGIEŃ': 2, 'TRAWA': .5, 'ROBAL': .5, 'LATAJĄCY': 0 }
+};
+function eff(a, d) { return EFF[a] && EFF[a][d] !== undefined ? EFF[a][d] : 1; }
+const MV = {
+  drapniecie: { name: 'DRAPNIĘCIE', type: 'NORMALNY', pow: 40, acc: 100, pp: 35 },
+  szarza: { name: 'SZARŻA', type: 'NORMALNY', pow: 40, acc: 100, pp: 35 },
+  warkniecie: { name: 'WARKNIĘCIE', type: 'NORMALNY', pow: 0, acc: 100, pp: 40, eff: ['atk', -1] },
+  machniecie: { name: 'MACHNIĘCIE', type: 'NORMALNY', pow: 0, acc: 100, pp: 30, eff: ['def', -1] },
+  pisk: { name: 'PISK', type: 'NORMALNY', pow: 0, acc: 100, pp: 40, eff: ['def', -1] },
+  iskierka: { name: 'ISKIERKA', type: 'OGIEŃ', pow: 40, acc: 100, pp: 25 },
+  pazur: { name: 'OGNISTY PAZUR', type: 'OGIEŃ', pow: 60, acc: 95, pp: 15 },
+  babelki: { name: 'BĄBELKI', type: 'WODA', pow: 40, acc: 100, pp: 30 },
+  strzal: { name: 'WODNY STRZAŁ', type: 'WODA', pow: 60, acc: 95, pp: 15 },
+  bicz: { name: 'LIŚCIOWY BICZ', type: 'TRAWA', pow: 45, acc: 100, pp: 25 },
+  liscie: { name: 'OSTRE LIŚCIE', type: 'TRAWA', pow: 60, acc: 95, pp: 15 },
+  dziob: { name: 'DZIOBNIĘCIE', type: 'LATAJĄCY', pow: 35, acc: 100, pp: 35 },
+  ukaszenie: { name: 'UKĄSZENIE', type: 'ROBAL', pow: 40, acc: 100, pp: 25 },
+  grudka: { name: 'GRUDKA BŁOTA', type: 'ZIEMNY', pow: 35, acc: 100, pp: 20 },
+  wstrzas: { name: 'WSTRZĄS', type: 'ZIEMNY', pow: 55, acc: 95, pp: 15 }
+};
+// base = [PŻ, ATAK, OBRONA, SZYBKOŚĆ]; rate = łatwość złapania (0–255); evo = [poziom, w kogo]
+const SP = {
+  iskrolis: { n: 1, name: 'ISKROLIS', type: 'OGIEŃ', base: [39, 52, 43, 65], exp: 62, rate: 45, tpl: 'fox', pal: ['#f07830', '#f8e0b8', '#f8c830'],
+    learn: [[1, 'drapniecie'], [1, 'warkniecie'], [6, 'iskierka'], [11, 'pazur']], evo: [16, 'plomylis'],
+    desc: 'Lisek z ogonem jak iskra. Gdy się cieszy, z ogona strzelają płomyki.' },
+  plomylis: { n: 2, name: 'PŁOMYLIS', type: 'OGIEŃ', base: [58, 64, 58, 80], exp: 142, rate: 45, tpl: 'fox', pal: ['#d84020', '#f8d090', '#f8f040'],
+    learn: [[1, 'drapniecie'], [1, 'warkniecie'], [6, 'iskierka'], [11, 'pazur']], desc: 'Jego futro jest gorące jak piec. Zimą grzeje całe gniazdo.' },
+  kropelak: { n: 3, name: 'KROPELAK', type: 'WODA', base: [44, 48, 65, 43], exp: 63, rate: 45, tpl: 'axo', pal: ['#60a8f0', '#d0f0f8', '#f070a0'],
+    learn: [[1, 'szarza'], [1, 'machniecie'], [6, 'babelki'], [11, 'strzal']], evo: [16, 'kropelor'],
+    desc: 'Uśmiechnięty płaz z różowymi skrzelami. Puszcza bańki, kiedy się nudzi.' },
+  kropelor: { n: 4, name: 'KROPELOR', type: 'WODA', base: [59, 63, 80, 58], exp: 142, rate: 45, tpl: 'axo', pal: ['#3070d0', '#a0e0f8', '#f04080'],
+    learn: [[1, 'szarza'], [1, 'machniecie'], [6, 'babelki'], [11, 'strzal']], desc: 'Potrafi strzelić wodą tak mocno, że przewraca drzewa.' },
+  listkot: { n: 5, name: 'LISTKOT', type: 'TRAWA', base: [45, 49, 49, 45], exp: 64, rate: 45, tpl: 'cat', pal: ['#90d060', '#f8f0c0', '#40a040'],
+    learn: [[1, 'szarza'], [1, 'warkniecie'], [6, 'bicz'], [11, 'liscie']], evo: [16, 'lisciokot'],
+    desc: 'Kotek z listkami zamiast uszu. Wygrzewa się na słońcu, żeby rosnąć.' },
+  lisciokot: { n: 6, name: 'LIŚCIOKOT', type: 'TRAWA', base: [60, 62, 63, 60], exp: 142, rate: 45, tpl: 'cat', pal: ['#50a840', '#e8f0a0', '#207030'],
+    learn: [[1, 'szarza'], [1, 'warkniecie'], [6, 'bicz'], [11, 'liscie']], desc: 'Gdy mruczy, wokół niego wyrastają kwiaty.' },
+  mysiorek: { n: 7, name: 'MYSIOREK', type: 'NORMALNY', base: [30, 56, 35, 72], exp: 51, rate: 255, tpl: 'mouse', pal: ['#b8a898', '#f8c0c8', '#f08090'],
+    learn: [[1, 'szarza'], [1, 'machniecie'], [7, 'drapniecie']], desc: 'Uszy ma większe niż głowę. Słyszy, jak rośnie trawa.' },
+  ptasiek: { n: 8, name: 'PTASIEK', type: 'LATAJĄCY', base: [40, 45, 40, 56], exp: 50, rate: 255, tpl: 'bird', pal: ['#a07850', '#f0d8b0', '#f8b030'],
+    learn: [[1, 'pisk'], [1, 'dziob'], [8, 'szarza']], desc: 'Gada bez przerwy. Najgłośniej rano, kiedy wszyscy śpią.' },
+  zuklo: { n: 9, name: 'ŻUKŁO', type: 'ROBAL', base: [45, 55, 50, 40], exp: 55, rate: 200, tpl: 'beetle', pal: ['#305030', '#58b048', '#f8e060'],
+    learn: [[1, 'szarza'], [1, 'ukaszenie']], desc: 'Ma pancerz w żółte kropki. Każdy Żukło ma inny wzór.' },
+  slimbak: { n: 10, name: 'ŚLIMBAK', type: 'WODA', base: [50, 40, 70, 25], exp: 60, rate: 190, tpl: 'snail', pal: ['#a0d0b0', '#e0a060', '#f8e8a0'],
+    learn: [[1, 'babelki'], [1, 'machniecie'], [9, 'szarza']], desc: 'Powolny, ale uparty. W muszli trzyma zapas wody na gorące dni.' },
+  kreton: { n: 11, name: 'KRETOŃ', type: 'ZIEMNY', base: [45, 60, 45, 40], exp: 65, rate: 150, tpl: 'mole', pal: ['#806050', '#f0b0b0', '#f8e0d0'],
+    learn: [[1, 'drapniecie'], [1, 'grudka'], [9, 'wstrzas']], evo: [20, 'kretodon'], desc: 'Kopie tunele szybciej niż koparka. Nie lubi ostrego światła.' },
+  kretodon: { n: 12, name: 'KRETODON', type: 'ZIEMNY', base: [65, 80, 65, 55], exp: 150, rate: 60, tpl: 'mole', pal: ['#504040', '#e08080', '#f0c8b8'],
+    learn: [[1, 'drapniecie'], [1, 'grudka'], [9, 'wstrzas']], desc: 'Gdy tupnie, trzęsie się cała okolica.' }
+};
+const DEX = []; for (let n = 1; n <= 100; n++) DEX.push(Object.keys(SP).find(k => SP[k].n === n) || null);
+const ITEMS = {
+  kula: { name: 'KULFOKULA', price: 200, desc: 'Łapie dzikie Kulfony.' },
+  mikstura: { name: 'MIKSTURA', price: 300, desc: 'Leczy 20 PŻ.' }
+};
+const expFor = l => l * l * l;
+function calc(m) {
+  const b = SP[m.id].base;
+  m.maxhp = Math.floor(b[0] * 2 * m.lvl / 100) + m.lvl + 10;
+  m.atk = Math.floor(b[1] * 2 * m.lvl / 100) + 5;
+  m.def = Math.floor(b[2] * 2 * m.lvl / 100) + 5;
+  m.spd = Math.floor(b[3] * 2 * m.lvl / 100) + 5;
+}
+function makeMon(id, lvl) {
+  const m = { id, name: SP[id].name, lvl, exp: expFor(lvl), moves: [] };
+  for (const [l, mid] of SP[id].learn) if (l <= lvl && !m.moves.some(x => x.id === mid)) m.moves.push({ id: mid, pp: MV[mid].pp });
+  while (m.moves.length > 4) m.moves.shift();
+  calc(m); m.hp = m.maxhp; return m;
+}
+function healAll() { for (const m of G.party) { m.hp = m.maxhp; for (const x of m.moves) x.pp = MV[x.id].pp; } }
+function markSeen(id) { G.seen[id] = 1; }
+function markCaught(id) { G.seen[id] = 1; G.caught[id] = 1; }
+
+// ---------- 6. MAPY I POSTACIE ----------
+const PAL = {
+  prof: ['#f8c8a0', '#f0f0f0', '#c0c0c8', '#505060', '#c0c0c8'],
+  girl: ['#f8c8a0', '#f080b0', '#f8d040', '#3050a0', '#e8a030'],
+  boy: ['#f8c8a0', '#50b050', '#3080e0', '#404040', '#583818'],
+  fish: ['#f0b890', '#406080', '#e0c060', '#304050', '#808080'],
+  old: ['#f0b890', '#907060', '#e0e0e0', '#504030', '#e0e0e0'],
+  bartek: ['#f8c8a0', '#e08030', '#e03030', '#404060', '#583818'],
+  ola: ['#f8c8a0', '#40a0a0', '#f0f0f0', '#405070', '#a04020'],
+  leader: ['#e0a880', '#806040', '#605040', '#403020', '#302010'],
+  tata: ['#f0c098', '#202838', '#f8c030', '#303040', '#402818'],
+  gift: ['#f8c8a0', '#e0e060', '#40a0e0', '#406040', '#202020']
+};
+const PLAYER_PALS = [
+  ['#f8c8a0', '#3060c0', '#e03838', '#304070', '#583818'],
+  ['#f8c8a0', '#e0a020', '#3070e0', '#404040', '#302010'],
+  ['#f8c8a0', '#e05050', '#30a050', '#304030', '#583818'],
+  ['#f8c8a0', '#40a0a0', '#9050c0', '#403050', '#202020']];
+const SOLID = new Set(['T', 'R', 'H', 'S', '~', 'D', 'C', 'G']);
+const MAPS = {
+  kulfonowo: { name: 'KULFONOWO', music: 'town', tiles: [
+    'TTTTTTTTT==TTTTTTTTT',
+    'T........==........T',
+    'T.fff....==....fff.T',
+    'T.RRRR...==...RRRR.T',
+    'T.RRRR...==...RRRR.T',
+    'T.HDHH...==...HHDH.T',
+    'T..=.....==.....=..T',
+    'T..==============..T',
+    'T.......S==........T',
+    'T........==..RRRRR.T',
+    'T.ff.....==..RRRRR.T',
+    'T.ff.....==..HHCHH.T',
+    'T........==....=...T',
+    'T~~~~....=======...T',
+    'T~~~~..........ff..T',
+    'T~~~~....f.........T',
+    'T........ff........T',
+    'TTTTTTTTTTTTTTTTTTTT'],
+    exits: { up: { map: 'sciezka1', d: -3, need: 'starter', block: async () => {
+      await say('PROF. GAŁĄZKA: Hej! Zaczekaj!');
+      await say('W wysokiej trawie mieszkają dzikie KULFONY! Bez własnego Kulfona to niebezpieczne!');
+      await say('Przyjdź do mnie, przed laboratorium!');
+      G.y += 1; } } },
+    signs: { '8,8': 'KULFONOWO – miasteczko, w którym zaczynają się wielkie przygody.' },
+    doors: {
+      '3,5': async () => { await say('MAMA ANIA: Kochanie, odpocznij chwilę.');
+        if (G.party.length) { healAll(); Sound.play('heal'); await wait(100); Sound.play('town'); await say('MAMA ANIA: Twoje Kulfony są w pełni sił! Uważaj na siebie!'); G.heal = { map: 'kulfonowo', x: 3, y: 6 }; save(); }
+        else await say('MAMA ANIA: Profesor Gałązka na ciebie czeka, przed swoim laboratorium!'); },
+      '16,5': async () => { await say('Laboratorium Profesora Gałązki. Drzwi są zamknięte.'); },
+      '15,11': async () => { await kulfocentrum(15, 12); } },
+    npcs: [
+      { id: 'prof', x: 16, y: 6, dir: 'down', pal: PAL.prof, talk: profTalk },
+      { id: 'tata', x: 2, y: 7, dir: 'right', pal: PAL.tata, lines: ['TATA JAREK: Hej, mistrzu! Słyszałem, że dziś wyruszasz.', 'Pamiętaj: prawdziwy trener dba też o swoje obowiązki.', 'Kiedyś, gdy będziesz gotowy... zmierzysz się z moimi SUPERKULFONAMI. Hehe!'] },
+      { id: 'k1', x: 12, y: 15, dir: 'left', pal: PAL.girl, lines: ['Słyszałam, że najwyższy trener w krainie to mistrz USZATEK.', 'Jego KULFONIDAS potrafi MEGAEWOLUOWAĆ! Brrr...'] },
+      { id: 'k2', x: 5, y: 12, dir: 'right', pal: PAL.boy, lines: ['Wiesz, że za prawdziwe obowiązki w domu można dostać bonusy w grze?', 'Podobno dzieje się to w następnej wersji... Ciekawe!'] },
+      { id: 'fish', x: 5, y: 14, dir: 'left', pal: PAL.fish, lines: ['W stawie żyją wodne KULFONY.', 'Ale bez wędki ich nie złowisz. Wędki będą w kolejnych miastach!'] }] },
+  sciezka1: { name: 'ŚCIEŻKA 1', music: 'route', tiles: [
+    'TTTTTT==TTTTTT',
+    'T.....==.....T',
+    'T,,,,.==..,,,T',
+    'T,,,,.==..,,,T',
+    'T,,,,.==..,,,T',
+    'T.....==.....T',
+    'T..TT.==.TT..T',
+    'T.....==.....T',
+    'T.,,,,==,,,,.T',
+    'T.,,,,==,,,,.T',
+    'T.,,,,==,,,,.T',
+    'T.....==.....T',
+    'TTTT..==..TTTT',
+    'T.....==.....T',
+    'T.S...==.....T',
+    'T..,,,,,,,,..T',
+    'T..,,,,,,,,..T',
+    'T..,,,,,,,,..T',
+    'T.....==.....T',
+    'T.TT..==..TT.T',
+    'T.....==.....T',
+    'T,,,..==..,,,T',
+    'T,,,..==..,,,T',
+    'T.....==.....T',
+    'T..ff.==.ff..T',
+    'T.....==.....T',
+    'T.,,,.==.,,,.T',
+    'T.,,,.==.,,,.T',
+    'T.....==.....T',
+    'TTTTTT==TTTTTT'],
+    exits: { up: { map: 'brzozowo', d: 3 }, down: { map: 'kulfonowo', d: 3 } },
+    wild: [['mysiorek', 2, 4, 35], ['ptasiek', 2, 4, 30], ['zuklo', 3, 4, 18], ['slimbak', 3, 5, 12], ['kreton', 4, 5, 5]],
+    signs: { '2,14': 'ŚCIEŻKA 1.   Na północ: BRZOZOWO.   Na południe: KULFONOWO.' },
+    npcs: [
+      { id: 's1_bartek', x: 8, y: 13, dir: 'left', pal: PAL.bartek, trainer: true, range: 4, name: 'MŁODZIK BARTEK',
+        team: [['mysiorek', 4], ['zuklo', 4]], before: ['Hej, ty! Masz Kulfony? To walczymy!'], lose: ['Co?! Przegrałem?', 'Muszę więcej trenować...'],
+        after: 'Mój Żukło jest najlepszy na świecie. No... prawie.', money: 80 },
+      { id: 's1_ola', x: 5, y: 20, dir: 'right', pal: PAL.ola, trainer: true, range: 4, name: 'SKAUTKA OLA',
+        team: [['slimbak', 5], ['ptasiek', 6]], before: ['Stój! Skauci zawsze są gotowi do walki!'], lose: ['Byłeś lepszy. Dobra robota!'],
+        after: 'Słabe Kulfony łatwiej złapać. Najpierw je osłab, potem rzuć KULFOKULĘ!', money: 100 },
+      { id: 's1_gift', x: 11, y: 25, dir: 'left', pal: PAL.gift, gift: 'mikstura', lines: ['Wyruszasz w podróż? Weź to, przyda się!'], after: 'MIKSTURA leczy Kulfony. Używaj jej z PLECAKA.' }] },
+  brzozowo: { name: 'BRZOZOWO', music: 'town', tiles: [
+    'TTTTTTTTTTTTTTTTTTTT',
+    'T..................T',
+    'T..RRRRRR...RRRRR..T',
+    'T..RRRRRR...RRRRR..T',
+    'T..RRRRRR...RRRRR..T',
+    'T..HHHGHH...HHCHH..T',
+    'T.....=.......=....T',
+    'T.....==========...T',
+    'T.ff.....==....ff..T',
+    'T........==........T',
+    'T......S.==........T',
+    'T~~~.....==.....~~~T',
+    'T~~~.....==.....~~~T',
+    'TTTTTTTTT==TTTTTTTTT'],
+    exits: { down: { map: 'sciezka1', d: -3 } },
+    signs: { '7,10': 'BRZOZOWO – miasto twardych jak skała Kulfonów. SALA KULFONOWA: lider KAMIL.' },
+    doors: { '6,5': async () => { await gym(); }, '14,5': async () => { await kulfocentrum(14, 6); } },
+    npcs: [
+      { id: 'old', x: 4, y: 8, dir: 'right', pal: PAL.old, lines: ['Lider KAMIL trenuje Kulfony typu ZIEMNEGO.', 'Woda i trawa są na nie świetne. Ogień... trochę gorzej.', 'A Kulfony LATAJĄCE są na ataki ziemne odporne!'] },
+      { id: 'kid', x: 16, y: 10, dir: 'left', pal: PAL.boy, lines: ['Za każdą KULFONOWĄ ODZNAKĘ ludzie bardziej cię szanują!', 'Mistrz USZATEK ma ich podobno wszystkie.'] }] }
+};
+for (const id in MAPS) { const m = MAPS[id]; m.h = m.tiles.length; m.w = m.tiles[0].length; m.signs = m.signs || {}; m.doors = m.doors || {}; m.npcs = m.npcs || []; }
+function tileAt(m, x, y) { // poza mapą powielamy krawędź (żeby ścieżki „wychodziły” za ekran)
+  y = Math.max(0, Math.min(m.h - 1, y)); x = Math.max(0, Math.min(m.w - 1, x)); return m.tiles[y][x];
+}
+function npcAt(mapId, x, y) { return MAPS[mapId].npcs.find(n => n.x === x && n.y === y); }
+function isSolid(mapId, x, y) { const m = MAPS[mapId]; if (x < 0 || y < 0 || x >= m.w || y >= m.h) return true; return SOLID.has(m.tiles[y][x]); }
+
+// ---------- 7. WIDŻETY ----------
+function closeW(w, v) { const i = stack.indexOf(w); if (i >= 0) stack.splice(i, 1); if (w.r) w.r(v); }
+function waitUntil(fn) { return new Promise(r => { const w = { r, update() { if (fn()) closeW(w); }, draw() {} }; stack.push(w); }); }
+function wait(n) { return waitUntil(() => --n <= 0); }
+function fade(target, sp = 0.08) { return waitUntil(() => { FADE = FADE < target ? Math.min(target, FADE + sp) : Math.max(target, FADE - sp); return FADE === target; }); }
+function script(fn) { busy++; Promise.resolve().then(fn).catch(e => console.error(e)).finally(() => { busy--; }); }
+
+class Msg {
+  constructor(text, r) { this.lines = wrap(text, 286); this.r = r; this.pg = 0; this.n = 0; }
+  page() { return this.lines.slice(this.pg * 2, this.pg * 2 + 2); }
+  update() {
+    const len = this.page().join('').length;
+    if (this.n < len) { this.n += (keys.a || keys.b) ? 4 : 1.5; if (take('a') || take('b')) this.n = len; return; }
+    if (take('a') || take('b')) { if ((this.pg + 1) * 2 < this.lines.length) { this.pg++; this.n = 0; } else closeW(this); }
+  }
+  draw() {
+    box(0, 208, 320, 80); let rem = Math.floor(this.n);
+    this.page().forEach((l, k) => { txt(l.slice(0, Math.max(0, rem)), 16, 224 + k * 28); rem -= l.length; });
+    if (this.n >= this.page().join('').length && frame % 40 < 22) arrowD(294, 268);
+  }
+}
+function say(text) { return new Promise(r => stack.push(new Msg(text, r))); }
+async function sayAll(arr) { for (const t of arr) await say(t); }
+
+class Menu {
+  constructor(opts, o, r) {
+    this.opts = opts; this.o = o; this.r = r; this.cols = o.cols || 1;
+    this.i = o.remember && memo[o.remember] !== undefined ? Math.min(memo[o.remember], opts.length - 1) : 0;
+    if (o.onHover) o.onHover(this.i);
+  }
+  update() {
+    const n = this.opts.length, c = this.cols; let i = this.i;
+    if (take('up')) i = c > 1 ? (i - c >= 0 ? i - c : i) : (i - 1 + n) % n;
+    if (take('down')) i = c > 1 ? (i + c < n ? i + c : i) : (i + 1) % n;
+    if (c > 1 && take('left') && i % c > 0) i--;
+    if (c > 1 && take('right') && i % c < c - 1 && i + 1 < n) i++;
+    if (i !== this.i) { this.i = i; Sound.sfx('blip'); if (this.o.onHover) this.o.onHover(i); }
+    if (take('a')) { Sound.sfx('blip'); if (this.o.remember) memo[this.o.remember] = this.i; closeW(this, this.i); }
+    else if (take('b') && this.o.cancel !== null && this.o.cancel !== undefined) closeW(this, this.o.cancel);
+  }
+  draw() {
+    const o = this.o;
+    if (o.prompt) { box(0, 208, 320, 80); wrap(o.prompt, o.promptW || 286).slice(0, 2).forEach((l, k) => txt(l, 16, 224 + k * 28)); }
+    const c = this.cols, rows = Math.ceil(this.opts.length / c), w = o.w || 150, h = o.h || rows * 26 + 20;
+    box(o.x, o.y, w, h);
+    const cw = (w - 24) / c, top = o.y + (o.h ? (h - rows * 26) / 2 + 4 : 13);
+    this.opts.forEach((s, k) => {
+      const x = o.x + 26 + (k % c) * cw, y = top + Math.floor(k / c) * 26;
+      txt(s, x, y); if (k === this.i) arrowR(x - 14, y + 1);
+    });
+    if (o.preview) {
+      const s = SP[o.preview(this.i)]; box(186, 4, 130, 150);
+      ctx.drawImage(sprite(s.tpl, s.pal), 203, 14, 96, 96); txt(s.type, 251, 120, '#404040', FONT, 'center');
+    }
+  }
+}
+function choose(opts, o = {}) { return new Promise(r => stack.push(new Menu(opts, o, r))); }
+
+class PartyScreen {
+  constructor(o, r) { this.o = o; this.r = r; this.i = 0; this.msg = null; }
+  update() {
+    const n = G.party.length;
+    if (take('up')) { this.i = (this.i + n - 1) % n; Sound.sfx('blip'); this.msg = null; }
+    if (take('down')) { this.i = (this.i + 1) % n; Sound.sfx('blip'); this.msg = null; }
+    if (take('a')) {
+      if (this.o.mode === 'forced' && G.party[this.i].hp <= 0) { this.msg = 'Ten Kulfon nie ma sił do walki!'; return; }
+      Sound.sfx('blip'); closeW(this, this.i);
+    } else if (take('b') && this.o.mode !== 'forced') closeW(this, -1);
+  }
+  draw() {
+    ctx.fillStyle = '#e8f0f8'; ctx.fillRect(0, 0, W, H);
+    G.party.forEach((m, k) => {
+      const y = 4 + k * 40;
+      if (k === this.i) { ctx.fillStyle = '#c8d8f0'; ctx.fillRect(2, y, 316, 38); }
+      const s = SP[m.id]; ctx.drawImage(sprite(s.tpl, s.pal), 22, y + 3, 32, 32);
+      if (k === this.i) arrowR(6, y + 13);
+      txt(m.name, 62, y + 3); txt('Lv' + m.lvl, 260, y + 3);
+      txt('PŻ', 62, y + 20, '#404040', 'bold 11px monospace'); hpBar(82, y + 23, 110, m, m.hp);
+      txt(m.hp + '/' + m.maxhp, 204, y + 18, '#202020', 'bold 13px "Courier New",monospace');
+      if (m.hp <= 0) txt('ZEMDLONY', 260, y + 20, '#c03030', 'bold 10px monospace');
+    });
+    box(0, 248, 320, 40);
+    const pr = this.msg || { view: 'Wybierz Kulfona.', battle: 'Kogo wysłać do walki?', item: 'Na kim użyć?', forced: 'Kogo wysłać do walki?' }[this.o.mode];
+    txt(pr, 14, 260);
+  }
+}
+function partyScreen(o) { return new Promise(r => stack.push(new PartyScreen(o, r))); }
+
+class InfoScreen {
+  constructor(m, r) { this.m = m; this.r = r; }
+  update() { if (take('a') || take('b')) closeW(this); }
+  draw() {
+    const m = this.m, s = SP[m.id];
+    ctx.fillStyle = '#f8f0e0'; ctx.fillRect(0, 0, W, H);
+    box(4, 4, 120, 130); ctx.drawImage(sprite(s.tpl, s.pal), 16, 14, 96, 96);
+    txt('Nr ' + String(s.n).padStart(3, '0'), 64, 112, '#404040', FONT, 'center');
+    txt(m.name, 136, 10); txt('Poziom ' + m.lvl, 136, 32); txt('Typ: ' + s.type, 136, 54);
+    txt('PŻ ' + m.hp + '/' + m.maxhp, 136, 76); hpBar(136, 98, 170, m, m.hp);
+    txt('Do awansu: ' + Math.max(0, expFor(m.lvl + 1) - m.exp) + ' PD', 136, 112, '#404040', 'bold 12px "Courier New",monospace');
+    box(4, 138, 312, 146);
+    txt('ATAK ' + m.atk, 18, 150); txt('OBRONA ' + m.def, 128, 150); txt('SZYBK. ' + m.spd, 18, 170);
+    m.moves.forEach((x, k) => { const mv = MV[x.id]; txt(mv.name, 18, 196 + k * 20); txt(mv.type.slice(0, 5) + ' ' + x.pp + '/' + mv.pp, 302, 196 + k * 20, '#404040', 'bold 12px "Courier New",monospace', 'right'); });
+  }
+}
+function infoScreen(m) { return new Promise(r => stack.push(new InfoScreen(m, r))); }
+
+class DexScreen {
+  constructor(r) { this.r = r; this.i = 0; this.top = 0; }
+  update() {
+    if (take('up')) this.i = Math.max(0, this.i - 1);
+    if (take('down')) this.i = Math.min(99, this.i + 1);
+    if (take('left')) this.i = Math.max(0, this.i - 8);
+    if (take('right')) this.i = Math.min(99, this.i + 8);
+    if (this.i < this.top) this.top = this.i; if (this.i > this.top + 8) this.top = this.i - 8;
+    if (take('b') || take('a')) closeW(this);
+  }
+  draw() {
+    ctx.fillStyle = '#f8f0e0'; ctx.fillRect(0, 0, W, H);
+    const seen = Object.keys(G.seen).length, caught = Object.keys(G.caught).length;
+    box(0, 0, 320, 36); txt('KULFODEX  widz.' + seen + '  złap.' + caught + '/100', 12, 11, '#202020', 'bold 13px "Courier New",monospace');
+    for (let k = 0; k < 9; k++) {
+      const idx = this.top + k; if (idx > 99) break;
+      const id = DEX[idx], y = 44 + k * 26, known = id && G.seen[id];
+      if (idx === this.i) arrowR(4, y + 1);
+      txt(String(idx + 1).padStart(3, '0'), 16, y, '#404040');
+      txt(known ? SP[id].name : '----------', 56, y);
+      if (id && G.caught[id]) drawBall(172, y + 8);
+    }
+    const id = DEX[this.i]; box(186, 40, 132, 244);
+    if (id && G.seen[id]) {
+      const s = SP[id]; ctx.drawImage(sprite(s.tpl, s.pal), 204, 50, 96, 96);
+      txt(s.type, 252, 150, '#404040', FONT, 'center');
+      wrap(s.desc, 112).slice(0, 5).forEach((l, k) => txt(l, 196, 172 + k * 20, '#303030', 'bold 11px "Courier New",monospace'));
+    } else txt('???', 252, 100, '#a0a0a0', 'bold 28px monospace', 'center');
+  }
+}
+
+// ---------- 8. ŚWIAT ----------
+function defaultG() {
+  return { v: 1, name: 'GRACZ', color: 0, map: 'kulfonowo', x: 3, y: 6, dir: 'down', party: [], box: [], bag: {}, money: 300,
+    badges: [], flags: {}, defeated: {}, seen: {}, caught: {}, heal: { map: 'kulfonowo', x: 3, y: 6 }, time: 0 };
+}
+const SAVE_KEY = 'kulfony_save_v1';
+// klucz zapisu lokalnego: osobny dla każdego zalogowanego gracza (bracia na jednym komputerze)
+function saveKey() { return Net.profile ? SAVE_KEY + '_' + Net.profile.name : SAVE_KEY; }
+function save() {
+  if (!G) return;
+  try { localStorage.setItem(saveKey(), JSON.stringify(G)); } catch (e) {}
+  if (Net.profile) Net.saveSoon(G);
+}
+function loadRaw(key = saveKey()) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+function load() { G = Object.assign(defaultG(), JSON.parse(loadRaw())); }
+
+function owUpdate() {
+  if (P.bumpT > 0) P.bumpT--;
+  if (P.moving) {
+    P.off += keys.b ? 4 : 2;
+    if (P.off >= T) { const [dx, dy] = DIRS[P.mdir]; G.x += dx; G.y += dy; P.moving = false; P.off = 0; script(onStep); }
+    return;
+  }
+  if (notes.length) { const n = notes.shift(); script(() => runNote(n)); return; }
+  if (take('start')) { script(startMenu); return; }
+  if (take('a')) { script(interact); return; }
+  const d = keys.up ? 'up' : keys.down ? 'down' : keys.left ? 'left' : keys.right ? 'right' : null;
+  if (d) tryMove(d);
+}
+function bump() { if (P.bumpT <= 0) { Sound.sfx('bump'); P.bumpT = 18; } }
+function tryMove(dir) {
+  G.dir = dir; const [dx, dy] = DIRS[dir]; const nx = G.x + dx, ny = G.y + dy, m = MAPS[G.map];
+  if (nx < 0 || ny < 0 || nx >= m.w || ny >= m.h) {
+    const ex = m.exits && m.exits[dir];
+    if (!ex) { bump(); return; }
+    if (ex.need && !G.flags[ex.need]) { script(ex.block); return; }
+    script(() => changeMap(ex, dir)); return;
+  }
+  const ch = m.tiles[ny][nx];
+  if (m.doors[nx + ',' + ny]) { script(m.doors[nx + ',' + ny]); return; }
+  if (SOLID.has(ch) || npcAt(G.map, nx, ny)) { bump(); return; }
+  P.moving = true; P.off = 0; P.mdir = dir;
+}
+async function changeMap(ex, dir) {
+  await fade(1, 0.12);
+  const t = MAPS[ex.map];
+  if (dir === 'up') { G.x += ex.d; G.y = t.h - 1; } else if (dir === 'down') { G.x += ex.d; G.y = 0; }
+  else if (dir === 'left') { G.y += ex.d; G.x = t.w - 1; } else { G.y += ex.d; G.x = 0; }
+  G.map = ex.map; Sound.play(t.music); showBanner(); save();
+  await fade(0, 0.12);
+}
+function showBanner() { P.banner = { text: MAPS[G.map].name, t: 150 }; }
+async function onStep() {
+  const m = MAPS[G.map];
+  if (await checkTrainers()) return;
+  if (m.tiles[G.y][G.x] === ',' && m.wild && G.party.some(x => x.hp > 0) && rnd() < 0.1) await wildEncounter();
+}
+async function interact() {
+  const [dx, dy] = DIRS[G.dir], tx = G.x + dx, ty = G.y + dy, m = MAPS[G.map];
+  const npc = npcAt(G.map, tx, ty);
+  if (npc) { npc.dir = OPP[G.dir]; await talkNpc(npc); return; }
+  if (m.signs[tx + ',' + ty]) { await say(m.signs[tx + ',' + ty]); return; }
+  if (m.doors[tx + ',' + ty]) await m.doors[tx + ',' + ty]();
+}
+async function talkNpc(n) {
+  if (n.trainer) { if (G.defeated[n.id]) await say(n.after); else await trainerEncounter(n); return; }
+  if (n.talk) { await n.talk(); return; }
+  if (n.gift) {
+    if (G.flags['gift_' + n.id]) { await say(n.after); return; }
+    await sayAll(n.lines); G.bag[n.gift] = (G.bag[n.gift] || 0) + 2; G.flags['gift_' + n.id] = 1;
+    Sound.sfx('up'); await say(G.name + ' otrzymuje 2× ' + ITEMS[n.gift].name + '!'); save(); return;
+  }
+  await sayAll(n.lines);
+}
+async function checkTrainers() {
+  for (const n of MAPS[G.map].npcs) {
+    if (!n.trainer || G.defeated[n.id]) continue;
+    const [dx, dy] = DIRS[n.dir]; let x = n.x, y = n.y;
+    for (let i = 1; i <= n.range; i++) {
+      x += dx; y += dy;
+      if (x === G.x && y === G.y) { await spotted(n, i); return true; }
+      if (isSolid(G.map, x, y) || npcAt(G.map, x, y)) break;
+    }
+  }
+  return false;
+}
+async function spotted(n, dist) {
+  n.bang = true; Sound.sfx('up'); await wait(45); n.bang = false;
+  for (let i = 1; i < dist; i++) await npcStep(n);
+  G.dir = OPP[n.dir];
+  await trainerEncounter(n);
+}
+function npcStep(n) {
+  n.moving = true; n.off = 0;
+  return waitUntil(() => { n.off += 2; if (n.off >= T) { n.moving = false; n.off = 0; n.x += DIRS[n.dir][0]; n.y += DIRS[n.dir][1]; return true; } return false; });
+}
+async function trainerEncounter(n) {
+  await sayAll(n.before);
+  const r = await startBattle({ trainer: n });
+  if (r === 'win') { G.defeated[n.id] = 1; save(); }
+}
+async function wildEncounter() {
+  const m = MAPS[G.map], tot = m.wild.reduce((s, w) => s + w[3], 0);
+  let r = rnd() * tot, pick = m.wild[0];
+  for (const w of m.wild) { r -= w[3]; if (r < 0) { pick = w; break; } }
+  await startBattle({ wild: makeMon(pick[0], ri(pick[1], pick[2])) });
+}
+async function profTalk() {
+  if (G.flags.starter) {
+    if (G.badges.length) await sayAll(['PROF. GAŁĄZKA: ODZNAKA GRUDKI! Jestem z ciebie dumny!', 'Kolejne miasta i liderzy czekają w następnej wersji gry!']);
+    else await say('PROF. GAŁĄZKA: Idź na północ przez ŚCIEŻKĘ 1 do BRZOZOWA. Tam czeka lider KAMIL!');
+    return;
+  }
+  await sayAll(['PROF. GAŁĄZKA: A, ' + G.name + '! Czekałem na ciebie!', 'Każdy trener zaczyna od jednego Kulfona.', 'Mam tu trzy KULFOKULE. Wybierz swojego pierwszego partnera!']);
+  const ids = ['iskrolis', 'kropelak', 'listkot'];
+  for (;;) {
+    const c = await choose(ids.map(i => SP[i].name), { x: 4, y: 40, w: 172, cancel: null, preview: i => ids[i], prompt: 'Którego Kulfona wybierasz?' });
+    const s = SP[ids[c]];
+    const ok = await choose(['TAK', 'NIE'], { x: 228, y: 120, w: 88, cancel: 1, prompt: s.name + ' – Kulfon typu ' + s.type + '. Bierzesz go?', promptW: 200 });
+    if (ok !== 0) continue;
+    G.party.push(makeMon(ids[c], 5)); markCaught(ids[c]); G.flags.starter = 1;
+    G.bag.kula = (G.bag.kula || 0) + 5; G.bag.mikstura = (G.bag.mikstura || 0) + 3;
+    Sound.play('heal'); await say(G.name + ' otrzymuje ' + s.name + '!'); Sound.play('town');
+    await sayAll(['Weź też 5 KULFOKUL i 3 MIKSTURY.', 'Kulfokulą złapiesz dzikiego Kulfona. Najłatwiej, gdy jest osłabiony!',
+      'Wysoka trawa na ŚCIEŻCE 1 jest pełna dzikich Kulfonów.', 'Na północy leży BRZOZOWO. Tam zdobędziesz pierwszą KULFONOWĄ ODZNAKĘ!',
+      'Wskazówka: przycisk START otwiera menu. Trzymaj B, żeby biegać!']);
+    save(); return;
+  }
+}
+async function kulfocentrum(hx, hy) {
+  await say('Witaj w KULFOCENTRUM! W czym mogę pomóc?');
+  for (;;) {
+    const c = await choose(['LECZENIE', 'SKLEP', 'WYJŚCIE'], { x: 170, y: 104, w: 146, cancel: 2, prompt: 'Wybierz, proszę.' });
+    if (c === 0) {
+      if (!G.party.length) { await say('Nie masz jeszcze żadnego Kulfona!'); continue; }
+      await say('Proszę chwilę zaczekać...'); healAll(); Sound.play('heal'); await wait(110); Sound.play(MAPS[G.map].music);
+      G.heal = { map: G.map, x: hx, y: hy }; save();
+      await say('Twoje Kulfony są w pełni sił! Zapraszamy ponownie!');
+    } else if (c === 1) await shop();
+    else { await say('Powodzenia, trenerze!'); return; }
+  }
+}
+async function shop() {
+  const ids = Object.keys(ITEMS);
+  for (;;) {
+    const c = await choose(ids.map(i => ITEMS[i].name + ' ' + ITEMS[i].price).concat(['WYJDŹ']), { x: 60, y: 60, w: 256, cancel: ids.length, prompt: 'Masz ' + G.money + ' KD (kulfodukatów). Co kupujesz?' });
+    if (c >= ids.length) return;
+    const it = ITEMS[ids[c]];
+    if (G.money < it.price) { await say('Nie masz wystarczająco kulfodukatów!'); continue; }
+    G.money -= it.price; G.bag[ids[c]] = (G.bag[ids[c]] || 0) + 1; Sound.sfx('ball');
+    await say('Kupiono: ' + it.name + '. Masz teraz ' + G.bag[ids[c]] + ' szt.');
+  }
+}
+async function gym() {
+  if (G.badges.includes('GRUDKA')) { await say('LIDER KAMIL: Dobra walka! Twoja ODZNAKA GRUDKI wygląda świetnie.'); return; }
+  if (!G.party.some(m => m.hp > 0)) { await say('Twoje Kulfony nie mają sił. Odwiedź najpierw KULFOCENTRUM!'); return; }
+  await sayAll(['SALA KULFONOWA BRZOZOWA', 'LIDER KAMIL: Moje Kulfony są twarde jak skała!', 'Pokaż mi, co potrafisz, młody trenerze!']);
+  const leader = { id: 'kamil', name: 'LIDER KAMIL', leader: true, pal: PAL.leader, team: [['kreton', 9], ['kretodon', 11]],
+    lose: ['LIDER KAMIL: Niesamowite! Rozkruszyłeś moją obronę!', 'Należy ci się ta odznaka.'], money: 500,
+    onWin: async () => {
+      G.badges.push('GRUDKA'); Sound.sfx('up');
+      await say(G.name + ' otrzymuje KULFONOWĄ ODZNAKĘ GRUDKI!');
+      await sayAll(['To pierwsza z ośmiu odznak.', 'Gratulacje! To koniec wersji próbnej gry KULFONY.', 'Kolejne miasta, liderzy i mistrz USZATEK pojawią się w następnych wersjach!']);
+    } };
+  await startBattle({ trainer: leader });
+}
+async function startMenu() {
+  for (;;) {
+    const online = !!Net.profile;
+    const opts = (online ? ['OBOWIĄZKI'] : []).concat(['KULFONY', 'KULFODEX', 'PLECAK', G.name, 'ZAPISZ', Sound.muted ? 'MUZYKA: NIE' : 'MUZYKA: TAK'], online ? ['WYLOGUJ'] : [], ['ZAMKNIJ']);
+    let c = await choose(opts, { x: 152, y: 4, w: 164, cancel: opts.length - 1, remember: 'start' });
+    if (online) { if (c === 0) { await choresMenu(); continue; } c--; }
+    if (online && c === 6) { await logoutFlow(); return; }
+    if (online && c === 7) c = 99;
+    if (c === 0) { if (!G.party.length) { await say('Nie masz jeszcze Kulfonów.'); continue; } await partyField(); }
+    else if (c === 1) await new Promise(r => stack.push(new DexScreen(r)));
+    else if (c === 2) await bagMenu(false);
+    else if (c === 3) {
+      const t = Math.floor(G.time), hh = Math.floor(t / 3600), mm = String(Math.floor(t / 60) % 60).padStart(2, '0');
+      await sayAll(['TRENER: ' + G.name + '   KD: ' + G.money, 'Odznaki: ' + (G.badges.join(', ') || 'brak') + '.  Złapane Kulfony: ' + Object.keys(G.caught).length, 'Czas gry: ' + hh + ' godz. ' + mm + ' min.']);
+    }
+    else if (c === 4) { save(); Sound.sfx('up'); await say('Gra została zapisana!'); }
+    else if (c === 5) toggleMute();
+    else return;
+  }
+}
+async function logoutFlow() {
+  const s = await choose(['NIE', 'TAK'], { x: 228, y: 120, w: 88, cancel: 0, prompt: 'Zapisać grę i wylogować się?', promptW: 200 });
+  if (s !== 1) return;
+  await say('Zapisuję grę...'); await Net.saveNow(G); await Net.logout();
+  location.reload();
+}
+async function partyField() {
+  for (;;) {
+    const i = await partyScreen({ mode: 'view' }); if (i < 0) return;
+    const bg = new PartyScreen({ mode: 'view' }); bg.i = i; stack.push(bg);
+    const c = await choose(['INFO', 'NA POCZĄTEK', 'ANULUJ'], { x: 150, y: 120, w: 166, cancel: 2 });
+    closeW(bg);
+    const m = G.party[i];
+    if (c === 0) await infoScreen(m);
+    else if (c === 1 && i > 0) { G.party.splice(i, 1); G.party.unshift(m); }
+  }
+}
+async function bagMenu(inBattle) {
+  for (;;) {
+    const ids = Object.keys(ITEMS).filter(i => (G.bag[i] || 0) > 0);
+    if (!ids.length) { await say('Plecak jest pusty!'); return null; }
+    const c = await choose(ids.map(i => ITEMS[i].name + ' ×' + G.bag[i]).concat(['ZAMKNIJ']), { x: 90, y: 40, w: 226, cancel: ids.length, prompt: 'Którego przedmiotu użyć?' });
+    if (c >= ids.length) return null;
+    const id = ids[c];
+    if (id === 'kula') {
+      if (!inBattle) { await say('Tutaj nie można tego użyć.'); continue; }
+      if (!B.wild) { await say('Nie wolno łapać Kulfonów innego trenera!'); continue; }
+      return { t: 'ball' };
+    }
+    if (id === 'mikstura') {
+      const i = await partyScreen({ mode: 'item' }); if (i < 0) continue;
+      const m = G.party[i];
+      if (m.hp <= 0) { await say('MIKSTURA nie ocuci zemdlonego Kulfona. Pomoże KULFOCENTRUM.'); continue; }
+      if (m.hp >= m.maxhp) { await say(m.name + ' ma pełne PŻ.'); continue; }
+      if (inBattle) return { t: 'potion', i };
+      G.bag.mikstura--; const h = Math.min(20, m.maxhp - m.hp); m.hp += h; Sound.sfx('up');
+      await say(m.name + ' odzyskuje ' + h + ' PŻ!');
+    }
+  }
+}
+
+// ---------- 9. WALKA ----------
+const stageMul = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
+const pre = side => side === 'e' ? (B.wild ? 'Dziki ' : 'Wrogi ') : '';
+async function startBattle(opt) {
+  Sound.play(opt.trainer ? (opt.trainer.leader ? 'leader' : 'battle') : 'battle');
+  for (let i = 0; i < 3; i++) { screenFlash = 1; await wait(5); screenFlash = 0; await wait(5); }
+  await fade(1, 0.1);
+  const enemy = opt.wild ? [opt.wild] : opt.trainer.team.map(([id, l]) => makeMon(id, l));
+  const pi = G.party.findIndex(m => m.hp > 0);
+  B = { wild: !!opt.wild, trainer: opt.trainer, enemy, ei: 0, E: enemy[0], pi, P: G.party[pi],
+    st: { p: { atk: 0, def: 0 }, e: { atk: 0, def: 0 } }, flash: null, ball: 0, shake: 0, prompt: null, moveInfo: null,
+    efo: 0, pfo: 0, enemyFaint: false, playerFaint: false, showTrainer: !opt.wild, playerHidden: true, hideEnemy: false };
+  B.E.dhp = B.E.hp; B.P.dhp = B.P.hp;
+  if (B.wild) markSeen(B.E.id);
+  scene = 'battle';
+  await fade(0, 0.1);
+  const result = await battleLoop();
+  if (result === 'win') await checkEvolutions();
+  await fade(1, 0.1);
+  scene = 'overworld'; B = null; Sound.play(MAPS[G.map].music);
+  const friendly = opt.trainer && opt.trainer.friendly;
+  if (result === 'lose') { if (!friendly) { G.map = G.heal.map; G.x = G.heal.x; G.y = G.heal.y; G.dir = 'down'; } healAll(); }
+  save();
+  await fade(0, 0.1);
+  if (result === 'lose') await say('Twoje Kulfony odpoczęły i są w pełni sił.');
+  return result;
+}
+async function battleLoop() {
+  if (B.wild) await say('Dziki ' + B.E.name + ' wyskoczył z trawy!');
+  else { await say(B.trainer.name + ' chce walczyć!'); B.showTrainer = false; markSeen(B.E.id); await say(B.trainer.name + ' wysyła ' + B.E.name + '!'); }
+  B.playerHidden = false; await say('Naprzód, ' + B.P.name + '!');
+  for (;;) {
+    const act = await battleMenu();
+    if (act.t === 'run') {
+      if (!B.wild) { await say('Z walki z trenerem nie można uciec!'); continue; }
+      if (B.P.spd >= B.E.spd || rnd() < 0.6) { await say('Udało się uciec!'); return 'run'; }
+      await say('Nie udało się uciec!');
+    } else if (act.t === 'ball') {
+      G.bag.kula--; if (await throwBall()) return 'caught';
+    } else if (act.t === 'potion') {
+      G.bag.mikstura--; const m = G.party[act.i], h = Math.min(20, m.maxhp - m.hp); m.hp += h; Sound.sfx('up');
+      if (m === B.P) await waitUntil(() => Math.abs(m.dhp - m.hp) < 0.01);
+      await say(m.name + ' odzyskuje ' + h + ' PŻ!');
+    } else if (act.t === 'switch') {
+      await say('Wróć, ' + B.P.name + '!'); B.playerHidden = true; await wait(15);
+      B.pi = act.i; B.P = G.party[act.i]; B.P.dhp = B.P.hp; B.st.p = { atk: 0, def: 0 }; B.pfo = 0;
+      B.playerHidden = false; await say('Naprzód, ' + B.P.name + '!');
+    }
+    if (act.t === 'move') {
+      const ei = enemyMove();
+      const pFirst = B.P.spd > B.E.spd || (B.P.spd === B.E.spd && rnd() < 0.5);
+      for (const side of pFirst ? ['p', 'e'] : ['e', 'p']) {
+        await attack(side, side === 'p' ? act.i : ei);
+        if (B.E.hp <= 0 || B.P.hp <= 0) break;
+      }
+    } else await attack('e', enemyMove());
+    if (B.E.hp <= 0) { const r = await enemyFainted(); if (r) return r; }
+    if (B.P.hp <= 0) { const r = await playerFainted(); if (r) return r; }
+  }
+}
+async function battleMenu() {
+  for (;;) {
+    B.prompt = 'Co zrobi ' + B.P.name + '?';
+    const c = await choose(['WALCZ', 'PLECAK', 'KULFONY', 'UCIEKAJ'], { x: 140, y: 208, w: 180, h: 80, cols: 2, cancel: null, remember: 'bm' });
+    B.prompt = null;
+    if (c === 0) { const k = await moveMenu(); if (k !== null) return { t: 'move', i: k }; }
+    else if (c === 1) { const r = await bagMenu(true); if (r) return r; }
+    else if (c === 2) {
+      const i = await partyScreen({ mode: 'battle' });
+      if (i >= 0) {
+        if (i === B.pi) await say(B.P.name + ' już walczy!');
+        else if (G.party[i].hp <= 0) await say('Ten Kulfon nie ma sił do walki!');
+        else return { t: 'switch', i };
+      }
+    } else return { t: 'run' };
+  }
+}
+async function moveMenu() {
+  if (B.P.moves.every(x => x.pp <= 0)) { await say(B.P.name + ' nie ma już siły na ruchy! Atakuje z rozpędu!'); return -1; }
+  for (;;) {
+    const k = await choose(B.P.moves.map(x => MV[x.id].name), { x: 0, y: 208, w: 320, h: 80, cols: 2, cancel: -2, onHover: i => B.moveInfo = i });
+    B.moveInfo = null;
+    if (k === -2) return null;
+    if (B.P.moves[k].pp <= 0) { await say('Brak PP na ten ruch!'); continue; }
+    return k;
+  }
+}
+function enemyMove() {
+  const ms = B.E.moves.map((m, i) => i).filter(i => B.E.moves[i].pp > 0);
+  if (!ms.length) return -1;
+  const dmg = ms.filter(i => MV[B.E.moves[i].id].pow > 0);
+  if (dmg.length && rnd() < 0.75) return dmg[ri(0, dmg.length - 1)];
+  return ms[ri(0, ms.length - 1)];
+}
+async function attack(side, idx) {
+  const A = side === 'p' ? B.P : B.E, D = side === 'p' ? B.E : B.P;
+  const sA = B.st[side], sD = B.st[side === 'p' ? 'e' : 'p'];
+  const slot = idx >= 0 ? A.moves[idx] : null, mv = MV[slot ? slot.id : 'szarza'];
+  if (slot) slot.pp--;
+  await say(pre(side) + A.name + ' używa: ' + mv.name + '!');
+  if (rnd() * 100 >= mv.acc) { await say('Ale chybił!'); return; }
+  if (!mv.pow) {
+    const [stat, ch] = mv.eff, nm = stat === 'atk' ? 'ATAK' : 'OBRONA';
+    if (sD[stat] <= -6) { await say('Nic się nie stało!'); return; }
+    sD[stat] = Math.max(-6, sD[stat] + ch);
+    B.flash = { side: side === 'p' ? 'e' : 'p', t: 16 }; await wait(18);
+    await say(D.name + ': ' + nm + ' spada!'); return;
+  }
+  const e = eff(mv.type, SP[D.id].type);
+  if (e === 0) { await say('To nie działa na ' + D.name + '...'); return; }
+  const crit = rnd() < 1 / 16;
+  const a = A.atk * stageMul(sA.atk), d = D.def * stageMul(sD.def);
+  let dmg = Math.floor(((2 * A.lvl / 5 + 2) * mv.pow * a / d) / 50) + 2;
+  if (SP[A.id].type === mv.type) dmg *= 1.5;
+  dmg *= e; if (crit) dmg *= 1.5;
+  dmg = Math.max(1, Math.floor(dmg * (0.85 + rnd() * 0.15)));
+  B.flash = { side: side === 'p' ? 'e' : 'p', t: 20 }; Sound.sfx('hit'); await wait(22);
+  D.hp = Math.max(0, D.hp - dmg);
+  await waitUntil(() => Math.abs(D.dhp - D.hp) < 0.01);
+  if (crit) await say('Trafienie krytyczne!');
+  if (e > 1) await say('To bardzo skuteczne!'); else if (e < 1) await say('To niezbyt skuteczne...');
+}
+async function enemyFainted() {
+  B.enemyFaint = true; await wait(22);
+  await say(pre('e') + B.E.name + ' mdleje!');
+  const gain = Math.max(1, Math.floor(SP[B.E.id].exp * B.E.lvl / 5 * (B.wild ? 1 : 1.5)));
+  await gainExp(B.P, gain);
+  B.enemyFaint = false;
+  if (!B.wild) {
+    B.ei++;
+    if (B.ei < B.enemy.length) {
+      B.E = B.enemy[B.ei]; B.E.dhp = B.E.hp; B.st.e = { atk: 0, def: 0 }; B.efo = 0; markSeen(B.E.id);
+      await say(B.trainer.name + ' wysyła ' + B.E.name + '!'); return null;
+    }
+    Sound.play('victory'); B.showTrainer = true;
+    await say('Pokonano: ' + B.trainer.name + '!'); await sayAll(B.trainer.lose);
+    G.money += B.trainer.money; await say(G.name + ' otrzymuje ' + B.trainer.money + ' KD za wygraną!');
+    if (B.trainer.onWin) await B.trainer.onWin();
+  } else Sound.play('victory');
+  return 'win';
+}
+async function gainExp(m, gain) {
+  await say(m.name + ' zdobywa ' + gain + ' pkt. doświadczenia!');
+  m.exp += gain;
+  while (m.lvl < 100 && m.exp >= expFor(m.lvl + 1)) {
+    const oldMax = m.maxhp; m.lvl++; calc(m); m.hp += m.maxhp - oldMax; m.dhp = m.hp;
+    Sound.sfx('up'); await say(m.name + ' awansuje na poziom ' + m.lvl + '!');
+    for (const [l, mid] of SP[m.id].learn) if (l === m.lvl) await learnMove(m, mid);
+  }
+}
+async function learnMove(m, mid) {
+  if (m.moves.some(x => x.id === mid)) return;
+  const mv = MV[mid];
+  if (m.moves.length < 4) { m.moves.push({ id: mid, pp: mv.pp }); Sound.sfx('up'); await say(m.name + ' uczy się ruchu ' + mv.name + '!'); return; }
+  await say(m.name + ' chce nauczyć się ruchu ' + mv.name + ', ale zna już 4 ruchy.');
+  const c = await choose(['TAK', 'NIE'], { x: 228, y: 120, w: 88, cancel: 1, prompt: 'Zapomnieć jeden ze starych ruchów?', promptW: 200 });
+  if (c === 0) {
+    const k = await choose(m.moves.map(x => MV[x.id].name), { x: 60, y: 40, w: 256, cancel: -1, prompt: 'Który ruch zapomnieć?' });
+    if (k >= 0) { const old = MV[m.moves[k].id].name; m.moves[k] = { id: mid, pp: mv.pp }; await say('Raz, dwa, trzy... ' + m.name + ' zapomina ' + old + ' i uczy się ' + mv.name + '!'); return; }
+  }
+  await say(m.name + ' nie nauczył się ruchu ' + mv.name + '.');
+}
+async function playerFainted() {
+  B.playerFaint = true; await wait(22);
+  await say(B.P.name + ' mdleje!'); B.playerFaint = false;
+  if (G.party.some(m => m.hp > 0)) {
+    const i = await partyScreen({ mode: 'forced' });
+    B.pi = i; B.P = G.party[i]; B.P.dhp = B.P.hp; B.st.p = { atk: 0, def: 0 }; B.pfo = 0;
+    await say('Naprzód, ' + B.P.name + '!'); return null;
+  }
+  if (B.trainer && B.trainer.friendly) {
+    await sayAll([G.name + ' nie ma już sprawnych Kulfonów!', B.trainer.name + ': Dobra walka! Trenuj dalej, a kiedyś mnie pokonasz!']);
+    return 'lose';
+  }
+  const lost = Math.floor(G.money / 2); G.money -= lost;
+  await sayAll([G.name + ' nie ma już sprawnych Kulfonów!', G.name + ' w pośpiechu gubi ' + lost + ' KD...', '...i biegnie do miejsca, gdzie ostatnio leczył Kulfony!']);
+  return 'lose';
+}
+async function throwBall() {
+  await say(G.name + ' rzuca KULFOKULĘ!'); Sound.sfx('ball');
+  B.ball = 1; B.hideEnemy = true; await wait(30);
+  const E = B.E;
+  let p = ((3 * E.maxhp - 2 * E.hp) * SP[E.id].rate) / (3 * E.maxhp * 255);
+  p = Math.min(1, p * 1.4 + 0.05);
+  const caught = rnd() < p;
+  const shakes = caught ? 3 : Math.min(2, Math.floor(rnd() * 3 * p + rnd() * 1.2));
+  for (let i = 0; i < shakes; i++) { B.shake = 1; Sound.sfx('blip'); await wait(16); B.shake = 0; await wait(22); }
+  if (caught) {
+    Sound.play('victory'); await say('Hura! ' + E.name + ' został złapany!');
+    markCaught(E.id); delete E.dhp;
+    if (G.party.length < 6) G.party.push(E);
+    else { G.box.push(E); await say(E.name + ' trafia do SKRZYNKI w KULFOCENTRUM.'); }
+    return true;
+  }
+  B.ball = 0; B.hideEnemy = false;
+  await say(['O nie! Kulfon się wyrwał!', 'Ech! Było blisko!', 'Argh! Prawie się udało!'][shakes]);
+  return false;
+}
+async function checkEvolutions() {
+  for (const m of G.party) { const s = SP[m.id]; if (s.evo && m.lvl >= s.evo[0] && m.hp > 0) await evolve(m, s.evo[1]); }
+}
+async function evolve(m, to) {
+  await fade(1, 0.1); scene = 'evo'; EV = { a: m.id, b: to, t: 0, done: false }; await fade(0, 0.1);
+  Sound.play('heal'); await say('Co się dzieje? ' + m.name + ' zaczyna świecić!');
+  await waitUntil(() => ++EV.t > 160);
+  const old = m.name, oldMax = m.maxhp; m.id = to; m.name = SP[to].name; calc(m); m.hp += m.maxhp - oldMax;
+  EV.done = true; markCaught(to); Sound.play('victory');
+  await say('Gratulacje! ' + old + ' ewoluował w ' + m.name + '!');
+  scene = 'battle';
+}
+
+// ---------- 10. EKRANY I PĘTLA GRY ----------
+function humanSprite(dir, pal) { return dir === 'up' ? sprite('hu', pal) : dir === 'down' ? sprite('hd', pal) : sprite('hl', pal, dir === 'right'); }
+function drawOW() {
+  const m = MAPS[G.map], an = (frame >> 5) & 1;
+  const ppx = G.x * T + (P.moving ? DIRS[P.mdir][0] * P.off : 0), ppy = G.y * T + (P.moving ? DIRS[P.mdir][1] * P.off : 0);
+  const camX = ppx - W / 2 + T / 2, camY = ppy - H / 2 + T / 2 - 16;
+  const x0 = Math.floor(camX / T), y0 = Math.floor(camY / T);
+  for (let ty = y0; ty <= y0 + H / T + 1; ty++) for (let tx = x0; tx <= x0 + W / T + 1; tx++)
+    ctx.drawImage(tileImg(tileAt(m, tx, ty), an), Math.round(tx * T - camX), Math.round(ty * T - camY), T, T);
+  const ents = m.npcs.map(n => ({ n, y: n.y * T + (n.moving ? DIRS[n.dir][1] * n.off : 0) }));
+  ents.push({ player: true, y: ppy });
+  ents.sort((a, b) => a.y - b.y);
+  for (const e of ents) {
+    if (e.player) {
+      const sx = Math.round(ppx - camX), sy = Math.round(ppy - camY);
+      const bob = P.moving && (P.off >> 3) % 2 ? -2 : 0;
+      ctx.drawImage(humanSprite(G.dir, PLAYER_PALS[G.color] || PLAYER_PALS[0]), sx, sy - 4 + bob, T, T);
+      if (!P.moving && m.tiles[G.y][G.x] === ',') ctx.drawImage(tileImg(',', an), 0, 10, 16, 6, sx, sy + 20, T, 12);
+    } else {
+      const n = e.n, sx = Math.round(n.x * T + (n.moving ? DIRS[n.dir][0] * n.off : 0) - camX), sy = Math.round(e.y - camY);
+      if (sx < -T || sx > W || sy < -T || sy > H) continue;
+      ctx.drawImage(humanSprite(n.dir, n.pal), sx, sy - 4, T, T);
+      if (n.bang) { box(sx + 4, sy - 32, 24, 26); txt('!', sx + 16, sy - 27, '#d02020', 'bold 18px monospace', 'center'); }
+    }
+  }
+  if (P.banner && P.banner.t > 0) {
+    P.banner.t--; ctx.font = FONT; const w = ctx.measureText(P.banner.text).width + 36;
+    box(4, 4, w, 36); txt(P.banner.text, 22, 14);
+  }
+}
+function infoBox(x, y, m, full) {
+  const w = 150, h = full ? 76 : 52; box(x, y, w, h);
+  txt(m.name, x + 12, y + 9);
+  txt('Lv' + m.lvl, x + 12, y + 29, '#202020', 'bold 13px "Courier New",monospace');
+  txt('PŻ', x + 56, y + 30, '#404040', 'bold 10px monospace');
+  hpBar(x + 74, y + 32, 64, m, m.dhp !== undefined ? m.dhp : m.hp);
+  if (full) {
+    txt(Math.ceil(m.dhp !== undefined ? m.dhp : m.hp) + '/' + m.maxhp, x + 138, y + 44, '#202020', 'bold 13px "Courier New",monospace', 'right');
+    const lo = expFor(m.lvl), hi = expFor(m.lvl + 1), r = Math.max(0, Math.min(1, (m.exp - lo) / (hi - lo)));
+    ctx.fillStyle = '#303030'; ctx.fillRect(x + 11, y + 62, 128, 6); ctx.fillStyle = '#4080e0'; ctx.fillRect(x + 12, y + 63, 126 * r, 4);
+  }
+}
+function drawBattle() {
+  ctx.fillStyle = '#f8f8f0'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#c8e0a8';
+  ctx.beginPath(); ctx.ellipse(232, 106, 72, 14, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(84, 198, 82, 14, 0, 0, Math.PI * 2); ctx.fill();
+  const fl = side => B.flash && B.flash.side === side && (B.flash.t >> 2) % 2;
+  // przeciwnik
+  if (B.showTrainer && B.trainer) ctx.drawImage(sprite('hd', B.trainer.pal), 184, 14, 96, 96);
+  else if (!B.hideEnemy && !fl('e') && B.efo < 96) {
+    const s = SP[B.E.id];
+    ctx.save(); ctx.beginPath(); ctx.rect(184, 0, 96, 110); ctx.clip();
+    ctx.drawImage(sprite(s.tpl, s.pal), 184, 14 + B.efo, 96, 96); ctx.restore();
+  }
+  if (B.ball) drawBall(232 + (B.shake ? (frame % 8 < 4 ? -4 : 4) : 0), 92);
+  // gracz (Kulfon widziany „od tyłu” – lustrzane odbicie)
+  if (B.playerHidden) ctx.drawImage(sprite('hu', PLAYER_PALS[G.color] || PLAYER_PALS[0]), 36, 104, 96, 96);
+  else if (!fl('p') && B.pfo < 96) {
+    const s = SP[B.P.id];
+    ctx.save(); ctx.beginPath(); ctx.rect(36, 90, 96, 112); ctx.clip();
+    ctx.drawImage(sprite(s.tpl, s.pal, true), 36, 104 + B.pfo, 96, 96); ctx.restore();
+  }
+  if (!B.showTrainer && B.efo < 96) infoBox(6, 6, B.E, false);
+  if (!B.playerHidden) infoBox(164, 128, B.P, true);
+  if (B.prompt) { box(0, 208, 320, 80); wrap(B.prompt, 120).slice(0, 2).forEach((l, k) => txt(l, 14, 224 + k * 28)); }
+  if (B.moveInfo !== null && B.moveInfo !== undefined) {
+    const x = B.P.moves[B.moveInfo], mv = MV[x.id];
+    box(0, 148, 160, 60); txt('TYP: ' + mv.type, 12, 160, '#202020', 'bold 13px "Courier New",monospace');
+    txt('PP ' + x.pp + '/' + mv.pp + (mv.pow ? '  MOC ' + mv.pow : ''), 12, 180, '#202020', 'bold 13px "Courier New",monospace');
+  }
+}
+function drawEvo() {
+  ctx.fillStyle = '#f8f8f0'; ctx.fillRect(0, 0, W, H);
+  if (!EV) return;
+  const per = Math.max(3, 24 - Math.floor(EV.t / 8));
+  const showB = EV.done || (EV.t > 20 && Math.floor(EV.t / per) % 2 === 1);
+  const s = SP[showB ? EV.b : EV.a];
+  ctx.drawImage(sprite(s.tpl, s.pal), 88, 30, 144, 144);
+}
+let titleMon = 0;
+function drawTitle() {
+  ctx.fillStyle = '#a8d8f8'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#88d070'; ctx.fillRect(0, 200, W, 88);
+  ctx.fillStyle = '#68b050'; ctx.beginPath(); ctx.ellipse(60, 205, 110, 30, 0, Math.PI, 0); ctx.fill(); ctx.beginPath(); ctx.ellipse(270, 210, 120, 34, 0, Math.PI, 0); ctx.fill();
+  txt(GAME_NAME, 163, 23, '#303060', 'bold 52px "Courier New",monospace', 'center');
+  txt(GAME_NAME, 160, 20, '#f8d040', 'bold 52px "Courier New",monospace', 'center');
+  txt('WIELKA WYPRAWA', 160, 78, '#303060', 'bold 18px "Courier New",monospace', 'center');
+  if (frame % 150 === 0) titleMon = (titleMon + 1) % 12;
+  const id = DEX[titleMon] || 'iskrolis', s = SP[id];
+  ctx.drawImage(sprite(s.tpl, s.pal), 112, 104, 96, 96);
+  if (!stack.length && frame % 60 < 40) txt('Naciśnij START lub A', 160, 236, '#202020', FONT, 'center');
+  txt('wersja 0.2 – online', 160, 266, '#305030', 'bold 11px monospace', 'center');
+}
+let introShow = 'prof';
+function drawIntro() {
+  ctx.fillStyle = '#f8f8f0'; ctx.fillRect(0, 0, W, H);
+  if (introShow === 'prof') ctx.drawImage(sprite('hd', PAL.prof), 100, 30, 120, 120);
+  else ctx.drawImage(sprite('hd', PLAYER_PALS[G.color] || PLAYER_PALS[0]), 100, 30, 120, 120);
+}
+function draw() {
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  if (scene === 'title') drawTitle();
+  else if (scene === 'intro') drawIntro();
+  else if (scene === 'overworld') drawOW();
+  else if (scene === 'battle' && B) drawBattle();
+  else if (scene === 'evo') drawEvo();
+  for (const w of stack) w.draw();
+  if (screenFlash) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
+  if (FADE > 0) { ctx.globalAlpha = FADE; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+}
+function loop() {
+  frame++;
+  if (scene === 'battle' && B) {
+    for (const m of [B.P, B.E]) {
+      if (m.dhp === undefined) m.dhp = m.hp;
+      if (m.dhp !== m.hp) { const st = Math.max(0.25, m.maxhp / 60); m.dhp = m.dhp > m.hp ? Math.max(m.hp, m.dhp - st) : Math.min(m.hp, m.dhp + st); }
+    }
+    if (B.enemyFaint && B.efo < 96) B.efo += 6;
+    if (B.playerFaint && B.pfo < 96) B.pfo += 6;
+    if (B.flash && --B.flash.t <= 0) B.flash = null;
+  }
+  if (stack.length) stack[stack.length - 1].update();
+  else if (scene === 'overworld' && !busy) owUpdate();
+  if (G && scene !== 'title') G.time += 1 / 60;
+  draw();
+  pressed.clear();
+  requestAnimationFrame(loop);
+}
+function askName() {
+  return new Promise(res => {
+    const bx = document.getElementById('nameBox'), inp = document.getElementById('nameInp'), btn = document.getElementById('nameOk');
+    const blocker = { update() {}, draw() {} }; stack.push(blocker);
+    bx.style.display = 'flex'; inp.value = ''; setTimeout(() => inp.focus(), 50);
+    const done = () => {
+      const v = (inp.value || '').toUpperCase().replace(/[^A-ZĄĆĘŁŃÓŚŹŻ0-9 ]/g, '').trim().slice(0, 10) || 'GRACZ';
+      bx.style.display = 'none'; btn.onclick = null; inp.onkeydown = null; inp.blur(); closeW(blocker); res(v);
+    };
+    btn.onclick = done; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); done(); } };
+  });
+}
+async function newGame(fixedName) {
+  G = defaultG(); introShow = 'prof';
+  await fade(1, 0.1); scene = 'intro'; await fade(0, 0.1);
+  await sayAll(['Witaj w świecie KULFONÓW!', 'Nazywam się GAŁĄZKA. Wszyscy mówią na mnie Profesor Kulfonów.',
+    'Kulfony to niezwykłe stworzenia. Wyglądają jak zwierzęta... ale każdy jest trochę inny!',
+    'Trenerzy łapią Kulfony, walczą nimi i zdobywają KULFONOWE ODZNAKI.',
+    'Najwyższym trenerem w krainie jest mistrz USZATEK z legendarnym KULFONIDASEM.',
+    fixedName ? 'A ty musisz być ' + fixedName + '! Słyszałem o tobie!' : 'A teraz powiedz mi... jak masz na imię?']);
+  G.name = fixedName || await askName();
+  G.color = await choose(['CZERWONA', 'NIEBIESKA', 'ZIELONA', 'FIOLETOWA'], { x: 160, y: 40, w: 156, cancel: null, prompt: 'Jakiego koloru jest twoja czapka?', onHover: i => { G.color = i; introShow = 'player'; } });
+  introShow = 'player';
+  await sayAll([G.name + '! Świetne imię!', 'Twoja wielka przygoda z KULFONAMI właśnie się zaczyna!', 'Przyjdź do mnie. Czekam przed laboratorium, po drugiej stronie drogi!']);
+  save();
+}
+async function main() {
+  scene = 'title'; Sound.play('town');
+  await waitUntil(() => take('a') || take('start'));
+  if (Net.ok) { await onlineStart(); return; }
+  // tryb bez internetu (np. plik otwarty z dysku bez bazy) – jak w wersji 0.1
+  const hasSave = !!loadRaw();
+  let c = 1;
+  if (hasSave) c = await choose(['KONTYNUUJ', 'NOWA GRA'], { x: 84, y: 196, w: 152, cancel: null });
+  if (hasSave && c === 0) load();
+  else {
+    if (hasSave) {
+      const s = await choose(['NIE', 'TAK'], { x: 228, y: 120, w: 88, cancel: 0, prompt: 'Nowa gra usunie stary zapis. Na pewno?', promptW: 200 });
+      if (s !== 1) return main();
+    }
+    await newGame();
+  }
+  await enterWorld();
+}
+async function enterWorld() {
+  await fade(1, 0.1); scene = 'overworld'; Sound.play(MAPS[G.map].music); showBanner(); await fade(0, 0.1);
+}
+// ---------- 11. ONLINE: logowanie, obowiązki, nagrody ----------
+async function onlineStart() {
+  let logged = false;
+  try { logged = await Net.session(); } catch (e) { logged = false; }
+  if (!logged) await loginScreen();
+  if (Net.isAdmin()) { stack.push({ update() {}, draw() {} }); Admin.open(); return; }
+  let cloud = null;
+  try { cloud = await Net.loadSave(); } catch (e) { await say('Nie mogę połączyć się z serwerem. Sprawdź internet i odśwież stronę.'); return; }
+  const name = Net.profile.name;
+  if (cloud) { G = Object.assign(defaultG(), cloud); G.name = name; }
+  else {
+    const old = loadRaw(SAVE_KEY);   // gra z wersji próbnej, zapisana na tym komputerze
+    let migrate = false;
+    if (old) migrate = (await choose(['TAK', 'NIE'], { x: 228, y: 120, w: 88, cancel: 1, prompt: 'Na komputerze jest gra z wersji próbnej. Przenieść ją na konto ' + name + '?', promptW: 200 })) === 0;
+    if (migrate) { G = Object.assign(defaultG(), JSON.parse(old)); G.name = name; }
+    else await newGame(name);
+    save(); await Net.saveNow(G);
+  }
+  await enterWorld();
+  try { await Net.chores(); } catch (e) {}
+  Net.listen((kind, row) => {
+    if (kind === 'log' && row.status === 'odrzucone') {
+      const ch = Net.choresCache.find(c => c.id === row.chore_id);
+      notes.push({ lines: ['TATA JAREK: Obowiązek „' + (ch ? ch.name : '?') + '” nie został zaliczony.', 'Porozmawiaj z tatą, co było nie tak.'] });
+    }
+    syncRewards();
+  });
+  syncRewards();
+  setInterval(syncRewards, 60000);   // zapas, gdyby powiadomienia na żywo zawiodły
+}
+function loginScreen() {
+  return new Promise(res => {
+    const box = document.getElementById('loginBox'), pass = document.getElementById('loginPass'), err = document.getElementById('loginErr');
+    const btns = [...document.querySelectorAll('#loginNames button')];
+    let who = null;
+    const blocker = { update() {}, draw() {} }; stack.push(blocker);
+    box.style.display = 'flex';
+    btns.forEach(b => b.onclick = () => { who = b.dataset.n; btns.forEach(x => x.classList.toggle('sel', x === b)); pass.focus(); });
+    const go = async () => {
+      if (!who) { err.textContent = 'Kliknij swoje imię.'; return; }
+      err.textContent = 'Łączę...';
+      try { await Net.login(who, pass.value); box.style.display = 'none'; pass.value = ''; closeW(blocker); res(); }
+      catch (e) { err.textContent = /Invalid login/i.test(e.message || '') ? 'Złe hasło. Spróbuj jeszcze raz.' : 'Brak połączenia z serwerem.'; }
+    };
+    document.getElementById('loginOk').onclick = go;
+    pass.onkeydown = e => { if (e.key === 'Enter') go(); };
+  });
+}
+const notes = [];   // komunikaty czekające, aż gracz będzie w świecie (nie w walce ani w menu)
+async function runNote(n) {
+  Sound.sfx('up');
+  await sayAll(n.lines);
+  if (n.battle) await startBattle({ trainer: n.battle });
+  save();
+}
+const BONUS = { kula: ['KULFOKULA', g => G.bag.kula = (G.bag.kula || 0) + 1],
+  mikstura: ['MIKSTURA', g => G.bag.mikstura = (G.bag.mikstura || 0) + 1],
+  kd: ['100 KD', g => G.money += 100] };
+let syncing = false;
+async function syncRewards() {
+  if (syncing || !G || !Net.profile) return;
+  syncing = true;
+  try {
+    const r = await Net.collect();
+    for (const b of r.bonuses) {
+      const [label, apply] = BONUS[b.bonus] || BONUS.kula; apply();
+      notes.push({ lines: ['TATA JAREK potwierdził: „' + b.chore + '”!', 'Bonus: +1 ' + label + '. Brawo!'] });
+    }
+    if (r.week) {
+      G.bag.kula = (G.bag.kula || 0) + 5; G.bag.mikstura = (G.bag.mikstura || 0) + 3; G.money += 1000;
+      notes.push({ lines: ['SUPER TYDZIEŃ! Wykonane obowiązki: ' + r.week.percent + '%!', 'DUŻA NAGRODA: 5× KULFOKULA, 3× MIKSTURA i 1000 KD!',
+        'A w prawdziwym świecie... TATA JAREK ma dla ciebie 5 MINUT TELEFONU!', 'Idź do taty i pokaż mu ten ekran!'] });
+    }
+    for (const g of r.gifts) applyGift(g);
+    if (r.bonuses.length || r.week || r.gifts.length) { save(); await Net.saveNow(G); }
+  } catch (e) { console.warn('Synchronizacja nieudana:', e.message || e); }
+  syncing = false;
+}
+function applyGift(g) {
+  const p = g.payload || {};
+  if (g.kind === 'przedmiot') {
+    if (p.id === 'kd') G.money += p.n || 0; else G.bag[p.id] = (G.bag[p.id] || 0) + (p.n || 1);
+    const label = p.id === 'kd' ? (p.n + ' KD') : (p.n + '× ' + (ITEMS[p.id] ? ITEMS[p.id].name : p.id));
+    notes.push({ lines: ['Przesyłka od TATY JARKA!', 'W środku: ' + label + '!'] });
+  } else if (g.kind === 'kulfon' && SP[p.id]) {
+    const m = makeMon(p.id, p.lvl || 5); markCaught(p.id);
+    if (G.party.length < 6) G.party.push(m); else G.box.push(m);
+    notes.push({ lines: ['TATA JAREK przysyła ci Kulfona!', 'Do drużyny dołącza ' + m.name + ' (poziom ' + m.lvl + ')!' + (G.party.includes(m) ? '' : ' Trafia do SKRZYNKI.')] });
+  } else if (g.kind === 'wiadomosc') {
+    notes.push({ lines: ['Wiadomość od TATY JARKA:', String(p.text || '').slice(0, 200)] });
+  } else if (g.kind === 'walka' && Array.isArray(p.team) && p.team.length) {
+    notes.push({ lines: ['Nagle słychać kroki... To TATA JAREK!', p.text || 'TATA JAREK: Sprawdźmy, czego się nauczyłeś!'],
+      battle: { id: 'tata', name: 'TATA JAREK', pal: PAL.tata, leader: true, friendly: true,
+        team: p.team.filter(t => SP[t[0]]).slice(0, 6), money: p.money || 300,
+        lose: ['TATA JAREK: No proszę! Pokonałeś tatę!', 'Jestem z ciebie dumny, mistrzu!'] } });
+  }
+}
+// ---- ekran OBOWIĄZKÓW ----
+class ChoresScreen {
+  constructor(r) { this.r = r; this.i = 0; this.data = null; this.err = null; this.load(); }
+  async load() {
+    try { const [ch, logs, wk] = await Promise.all([Net.chores(), Net.todayLogs(), Net.myWeek()]); this.data = { ch, logs, wk }; }
+    catch (e) { this.err = 'Brak połączenia z serwerem.'; }
+  }
+  log(id) { return this.data.logs.find(l => l.chore_id === id); }
+  update() {
+    if (take('b')) { closeW(this, null); return; }
+    if (!this.data) { if (take('a')) closeW(this, null); return; }
+    const n = this.data.ch.length;
+    if (take('up')) { this.i = (this.i + n - 1) % n; Sound.sfx('blip'); }
+    if (take('down')) { this.i = (this.i + 1) % n; Sound.sfx('blip'); }
+    if (take('a')) { Sound.sfx('blip'); closeW(this, this.data.ch[this.i]); }
+  }
+  draw() {
+    ctx.fillStyle = '#f8f0e0'; ctx.fillRect(0, 0, W, H);
+    const d = Net.today().split('-');
+    box(0, 0, 320, 36); txt('OBOWIĄZKI  –  dziś ' + d[2] + '.' + d[1], 12, 10);
+    if (this.err) { txt(this.err, 20, 100, '#c02020'); return; }
+    if (!this.data) { txt('Ładowanie...', 110, 120); return; }
+    const S = 'bold 12px "Courier New",monospace';
+    this.data.ch.forEach((c, k) => {
+      const y = 44 + k * 42, l = this.log(c.id), free = !c.days.includes(Net.dow());
+      if (k === this.i) { ctx.fillStyle = '#e0d8c0'; ctx.fillRect(2, y - 2, 316, 40); arrowR(4, y + 6); }
+      // ikona stanu
+      const ix = 18, iy = y + 2;
+      ctx.fillStyle = '#303030'; ctx.fillRect(ix, iy, 16, 16); ctx.fillStyle = '#f8f8f8'; ctx.fillRect(ix + 2, iy + 2, 12, 12);
+      if (l && l.status === 'potwierdzone') { ctx.fillStyle = '#30a040'; ctx.fillRect(ix + 3, iy + 8, 3, 4); ctx.fillRect(ix + 5, iy + 10, 3, 3); ctx.fillRect(ix + 8, iy + 4, 3, 7); ctx.fillRect(ix + 10, iy + 3, 2, 3); }
+      else if (l && l.status === 'odrzucone') { ctx.fillStyle = '#d03030'; for (let q = 0; q < 10; q++) { ctx.fillRect(ix + 3 + q, iy + 3 + q, 2, 2); ctx.fillRect(ix + 12 - q, iy + 3 + q, 2, 2); } }
+      else if (l) { ctx.fillStyle = '#a0a0a0'; ctx.fillRect(ix + 4, iy + 4, 8, 8); }
+      txt(c.name, 40, y, free ? '#a0a0a0' : '#202020', S);
+      const st = free ? 'dziś wolne' : !l ? 'naciśnij A, gdy zrobisz' : l.status === 'zgloszone' ? 'czeka na potwierdzenie taty' : l.status === 'potwierdzone' ? 'zaliczone!' : 'niezaliczone – pogadaj z tatą';
+      const col = free ? '#b0b0b0' : !l ? '#506080' : l.status === 'zgloszone' ? '#909090' : l.status === 'potwierdzone' ? '#208030' : '#c02020';
+      txt(st, 40, y + 17, col, 'bold 11px "Courier New",monospace');
+      const pc = !l ? '#404040' : l.status === 'potwierdzone' ? '#208030' : l.status === 'zgloszone' ? '#b0b0b0' : '#d0a0a0';
+      txt('+' + c.points, 312, y + 8, pc, 'bold 14px "Courier New",monospace', 'right');
+    });
+    // pasek tygodnia
+    const pc = Math.min(100, this.data.wk.percent || 0), by = 230;
+    box(0, by - 8, 320, 66);
+    txt('TYDZIEŃ: ' + pc + '%   (cel: 80%)', 14, by + 4, '#202020', 'bold 13px "Courier New",monospace');
+    ctx.fillStyle = '#303030'; ctx.fillRect(13, by + 27, 294, 14); ctx.fillStyle = '#e8e8e8'; ctx.fillRect(15, by + 29, 290, 10);
+    ctx.fillStyle = pc >= 80 ? '#f0b020' : '#40a0e0'; ctx.fillRect(15, by + 29, 290 * pc / 100, 10);
+    ctx.fillStyle = '#d03030'; ctx.fillRect(15 + 290 * 0.8, by + 25, 2, 18);
+  }
+}
+async function choresMenu() {
+  for (;;) {
+    const scr = new ChoresScreen();
+    const c = await new Promise(r => { scr.r = r; stack.push(scr); });
+    if (!c) { syncRewards(); return; }
+    const l = scr.log(c.id);
+    // tło: ekran obowiązków zostaje widoczny pod komunikatami (nie reaguje na klawisze)
+    const bg = Object.assign(Object.create(ChoresScreen.prototype), { data: scr.data, i: scr.i, err: null, r: null });
+    stack.push(bg);
+    if (!c.days.includes(Net.dow())) await say('Dziś ten obowiązek ma wolne!');
+    else if (l) await say(l.status === 'zgloszone' ? 'Już zgłoszone. Czekamy, aż TATA potwierdzi.' : l.status === 'potwierdzone' ? 'Zaliczone! Bonus już na ciebie czeka.' : 'Tata tego nie zaliczył. Porozmawiaj z nim.');
+    else {
+      // NIE jest pierwsze: podwójne wciśnięcie A nie zgłosi niczego przez przypadek
+      const ok = await choose(['NIE', 'TAK'], { x: 228, y: 120, w: 88, cancel: 0, prompt: 'Na pewno zrobione: „' + c.name + '”?', promptW: 200 });
+      if (ok === 1) {
+        try { await Net.report(c.id); Sound.sfx('up'); await say('Zgłoszone! Punkty są szare, dopóki TATA nie potwierdzi.'); }
+        catch (e) { await say('Nie udało się zgłosić. Sprawdź internet.'); }
+      }
+    }
+    closeW(bg);
+  }
+}
+// tryb testowy: dodaj ?debug do adresu, by mieć dostęp z konsoli
+if (/[?&]debug\b/.test(location.search)) window.K = { get G() { return G; }, MAPS, SP, makeMon, startBattle, script, say, stack, notes, syncRewards };
+Net.init();
+resize(); requestAnimationFrame(loop); main();
+</script>
+</body>
+</html>
