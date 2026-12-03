@@ -86,6 +86,7 @@ const Net = {
     try { await this.sb.realtime.setAuth(); } catch (e) {}
     const ch = this.sb.channel('kulfony:swiat', { config: { private: true, broadcast: { self: false }, presence: { key: this.uid() } } });
     ch.on('broadcast', { event: 'pos' }, m => h.pos(m.payload))
+      .on('broadcast', { event: 'evt' }, m => h.evt(m.payload))
       .on('broadcast', { event: 'emote' }, m => h.emote(m.payload))
       .on('presence', { event: 'join' }, m => h.join(m.key))
       .on('presence', { event: 'leave' }, m => h.leave(m.key));
@@ -100,6 +101,15 @@ const Net = {
   async hideMe() { if (this.world) await this.world.untrack(); },
   sendPos(p) { if (this.world) this.world.send({ type: 'broadcast', event: 'pos', payload: p }); },
   sendEmote(p) { if (this.world) this.world.send({ type: 'broadcast', event: 'emote', payload: p }); },
+  // zdarzenia drużyny i walk 2 na 2 (zaproszenia, ruchy, stan walki)
+  sendEvt(p) { if (this.world) this.world.send({ type: 'broadcast', event: 'evt', payload: p }); },
+
+  // ---- wydarzenia świata włączane przez tatę (podwójne PD, deszcz rzadkich Kulfonów) ----
+  async events() { return this.must(await this.sb.from('world_events').select('*')); },
+  async setEvent(key, minutes) {
+    this.must(await this.sb.from('world_events').upsert({ key, until: new Date(Date.now() + minutes * 60000).toISOString(), set_by: this.uid() }));
+  },
+  listenEvents(cb) { this.sb.channel('wydarzenia').on('postgres_changes', { event: '*', schema: 'public', table: 'world_events' }, () => cb()).subscribe(); },
 
   // ---- czat ----
   async profilesAll() { return this.must(await this.sb.from('profiles').select('id, name, role')); },

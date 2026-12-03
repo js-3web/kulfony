@@ -116,7 +116,7 @@ addEventListener('resize', resize);
 const keys = {}, pressed = new Set();
 const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left',
   ArrowRight: 'right', KeyD: 'right', KeyZ: 'a', Space: 'a', KeyX: 'b', Escape: 'b', Backspace: 'b',
-  Enter: 'start', KeyM: 'mute', KeyN: 'n', KeyU: 'u', KeyP: 'p',
+  Enter: 'start', KeyM: 'mute', KeyN: 'n', KeyU: 'u', KeyP: 'p', KeyG: 'g',
   Digit0: 'k0', Digit1: 'k1', Digit2: 'k2', Digit3: 'k3', Digit4: 'k4', Digit5: 'k5', Digit6: 'k6', Digit7: 'k7', Digit8: 'k8', Digit9: 'k9' };
 function press(k) {
   Sound.unlock();
@@ -489,6 +489,27 @@ function mkTile(ch, an) {
       if (ch === 'G') { p(5, 0, 6, 4, '#f8d040'); p(7, 1, 2, 2, '#806000'); }
       break;
     case 'S': grass(); p(7, 9, 2, 7, '#7a4a2a'); p(2, 3, 12, 7, '#a87040'); p(3, 4, 10, 5, '#c89050'); p(4, 5, 8, 1, '#7a4a2a'); p(4, 7, 6, 1, '#7a4a2a'); break;
+    // --- wnętrza ---
+    case '_': p(0, 0, 16, 16, '#d8b080'); p(0, 7, 16, 1, '#b89060'); p(0, 15, 16, 1, '#b89060'); p(5, 0, 1, 7, '#c8a070'); p(11, 8, 1, 7, '#c8a070'); break;
+    case 'n': p(0, 0, 16, 16, '#f8f0f0'); p(0, 0, 8, 8, '#f0d0d8'); p(8, 8, 8, 8, '#f0d0d8'); break;
+    case 'r': p(0, 0, 16, 16, '#9098b0'); p(0, 0, 16, 1, '#a8b0c8'); p(0, 0, 1, 16, '#a8b0c8'); p(15, 0, 1, 16, '#707890'); p(0, 15, 16, 1, '#707890'); break;
+    case 'W': p(0, 0, 16, 16, '#e8e0c8'); p(0, 12, 16, 4, '#a08060'); p(0, 11, 16, 1, '#806040'); p(2, 3, 12, 1, '#d8d0b8'); break;
+    case 'E': p(0, 0, 16, 16, '#d8b080'); p(2, 3, 12, 11, '#c03838'); p(3, 4, 10, 9, '#e05050'); p(4, 8, 8, 1, '#f8d040'); break;
+    case 'K': p(0, 0, 16, 16, '#a06a38'); p(0, 0, 16, 4, '#c89050'); p(0, 15, 16, 1, '#6a4020'); break;
+    case 'B': p(0, 0, 16, 16, '#6a4020'); for (let y = 2; y < 16; y += 5) { p(1, y, 14, 4, '#3a2410'); p(2, y, 3, 4, '#d04040'); p(6, y, 2, 4, '#4070d0'); p(9, y, 3, 4, '#40a040'); p(13, y, 1, 4, '#f0d040'); } break;
+    case 'P': p(0, 0, 16, 16, '#d8b080'); p(4, 10, 8, 6, '#b06030'); p(3, 2, 10, 9, '#40a040'); p(5, 1, 6, 3, '#60c060'); break;
+    // --- jaskinia ---
+    case ':': p(0, 0, 16, 16, '#7a6a5a'); p(3, 4, 2, 1, '#6a5a4a'); p(11, 2, 1, 1, '#8a7a6a'); p(8, 11, 2, 1, '#6a5a4a'); p(13, 13, 1, 1, '#8a7a6a'); break;
+    case 'O': p(0, 0, 16, 16, '#3a3028'); p(1, 1, 7, 6, '#5a4a3a'); p(9, 8, 6, 7, '#5a4a3a'); p(2, 10, 4, 4, '#4a3c30'); break;
+    case 'o': p(0, 0, 16, 16, '#7a6a5a'); p(2, 3, 12, 11, '#504438'); p(3, 3, 9, 4, '#6a5c4c'); p(2, 13, 12, 1, '#2a2018'); break;
+    case 'J': p(0, 0, 16, 16, '#5a4a3a'); p(2, 4, 12, 12, '#100c08'); p(4, 2, 8, 3, '#100c08'); p(1, 6, 1, 10, '#3a3028'); p(14, 6, 1, 10, '#3a3028'); break;
+    case 'L': p(0, 0, 16, 16, an === 2 ? '#7a6a5a' : '#7a6a5a'); p(1, 1, 14, 14, '#201810'); p(4, 0, 2, 16, '#c09060'); p(10, 0, 2, 16, '#c09060'); for (let y = 2; y < 16; y += 4) p(4, y, 8, 2, '#c09060'); break;
+    case 'X': p(0, 0, 16, 16, '#7a6a5a'); p(2, 4, 12, 10, '#8a5020'); p(2, 4, 12, 3, '#b07030'); p(2, 8, 12, 1, '#4a2810'); p(7, 7, 2, 3, '#f8d040'); break;
+    case 'x': p(0, 0, 16, 16, '#7a6a5a'); p(2, 6, 12, 8, '#8a5020'); p(2, 2, 12, 4, '#4a2810'); p(3, 7, 10, 6, '#2a1808'); break;
+    // --- podziemia elektrowni ---
+    case '#': p(0, 0, 16, 16, '#808890'); p(0, 0, 16, 1, '#a0a8b0'); p(0, 0, 1, 16, '#a0a8b0'); p(3, 3, 1, 1, '#606870'); p(12, 3, 1, 1, '#606870'); p(3, 12, 1, 1, '#606870'); p(12, 12, 1, 1, '#606870'); break;
+    case 'M': p(0, 0, 16, 16, '#505860'); p(1, 1, 14, 14, '#687078'); p(3, 3, 10, 5, '#203040'); p(4, 4, 3, 3, an ? '#40f080' : '#208040'); p(9, 4, 3, 3, an ? '#f0d040' : '#806020'); p(3, 10, 10, 1, '#404850'); p(3, 12, 10, 1, '#404850'); break;
+    case ' ': p(0, 0, 16, 16, '#000'); break;
     default: p(0, 0, 16, 16, '#000');
   }
   return c;
@@ -632,7 +653,8 @@ const PLAYER_PALS = [
   ['#f8c8a0', '#e0a020', '#3070e0', '#404040', '#302010'],
   ['#f8c8a0', '#e05050', '#30a050', '#304030', '#583818'],
   ['#f8c8a0', '#40a0a0', '#9050c0', '#403050', '#202020']];
-const SOLID = new Set(['T', 'R', 'H', 'S', '~', 'D', 'C', 'G']);
+const SOLID = new Set(['T', 'R', 'H', 'S', '~', 'D', 'C', 'G', 'W', 'K', 'B', 'P', 'O', 'o', 'X', 'x', 'M', ' ']);
+const RARE = [];   // pula rzadkich Kulfonów na wydarzenie „deszcz rzadkich” (uzupełniana w paczkach świata)
 const MAPS = {
   kulfonowo: { name: 'KULFONOWO', music: 'town', tiles: [
     'TTTTTTTTT==TTTTTTTTT',
@@ -736,10 +758,12 @@ const MAPS = {
       { id: 'kid', x: 16, y: 10, dir: 'left', pal: PAL.boy, lines: ['Za każdą KULFONOWĄ ODZNAKĘ ludzie bardziej cię szanują!', 'Mistrz USZATEK ma ich podobno wszystkie.'] }] }
 };
 for (const id in MAPS) { const m = MAPS[id]; m.h = m.tiles.length; m.w = m.tiles[0].length; m.signs = m.signs || {}; m.doors = m.doors || {}; m.npcs = m.npcs || []; }
-function tileAt(m, x, y) { // poza mapą powielamy krawędź (żeby ścieżki „wychodziły” za ekran)
+function tileAt(m, x, y) { // poza mapą powielamy krawędź (żeby ścieżki „wychodziły” za ekran); we wnętrzach – czerń
+  if (m.indoor && (x < 0 || y < 0 || x >= m.w || y >= m.h)) return ' ';
   y = Math.max(0, Math.min(m.h - 1, y)); x = Math.max(0, Math.min(m.w - 1, x)); return m.tiles[y][x];
 }
-function npcAt(mapId, x, y) { return MAPS[mapId].npcs.find(n => n.x === x && n.y === y); }
+function npcHidden(n) { return !!(n.flag && G && G.flags[n.flag]); }   // np. złapany rzadki Kulfon znika z mapy
+function npcAt(mapId, x, y) { return MAPS[mapId].npcs.find(n => n.x === x && n.y === y && !npcHidden(n)); }
 function isSolid(mapId, x, y) { const m = MAPS[mapId]; if (x < 0 || y < 0 || x >= m.w || y >= m.h) return true; return SOLID.has(m.tiles[y][x]); }
 
 // ---------- 7. WIDŻETY ----------
@@ -918,10 +942,19 @@ function tryMove(dir) {
     if (ex.need && !G.flags[ex.need]) { script(ex.block); return; }
     script(() => changeMap(ex, dir)); return;
   }
-  const ch = m.tiles[ny][nx];
-  if (m.doors[nx + ',' + ny]) { script(m.doors[nx + ',' + ny]); return; }
+  const ch = m.tiles[ny][nx], door = m.doors[nx + ',' + ny];
+  if (Spect.on && Spect.noclip) { P.moving = true; P.off = 0; P.mdir = dir; return; }   // tata: przez ściany
+  if (door) { script(typeof door === 'function' ? door : () => warpTo(door)); return; }
   if (SOLID.has(ch) || npcAt(G.map, nx, ny)) { bump(); return; }
   P.moving = true; P.off = 0; P.mdir = dir;
+}
+// przejście do innej mapy w konkretne miejsce (drzwi, wyjście z budynku, wejście do jaskini, drabina)
+async function warpTo(w) {
+  Sound.sfx('bump');
+  await fade(1, 0.14);
+  G.map = w.map; G.x = w.x; G.y = w.y; G.dir = w.dir || G.dir; P.moving = false; P.off = 0;
+  Sound.play(MAPS[w.map].music); showBanner(); save();
+  await fade(0, 0.14);
 }
 async function changeMap(ex, dir) {
   await fade(1, 0.12);
@@ -933,21 +966,47 @@ async function changeMap(ex, dir) {
 }
 function showBanner() { P.banner = { text: MAPS[G.map].name, t: 150 }; }
 async function onStep() {
+  const m = MAPS[G.map], w = m.warps && m.warps[G.x + ',' + G.y];
+  if (w) { await warpTo(w); return; }
   if (Spect.on) return;
-  const m = MAPS[G.map];
   if (await checkTrainers()) return;
-  if (m.tiles[G.y][G.x] === ',' && m.wild && G.party.some(x => x.hp > 0) && rnd() < 0.1) await wildEncounter();
+  const ch = m.tiles[G.y][G.x];
+  const grass = ch === ',' ? 0.1 : (m.cave && (ch === ':' || ch === '#')) ? 0.06 : 0;
+  if (grass && m.wild && G.party.some(x => x.hp > 0) && rnd() < grass) await wildEncounter();
 }
 async function interact() {
-  const [dx, dy] = DIRS[G.dir], tx = G.x + dx, ty = G.y + dy, m = MAPS[G.map];
+  const [dx, dy] = DIRS[G.dir], m = MAPS[G.map];
+  let tx = G.x + dx, ty = G.y + dy;
   const other = World.at(G.map, tx, ty);
   if (other) { await playerMenu(other); return; }
+  // przez ladę (Kulfocentrum, sklep) można rozmawiać z osobą stojącą za nią
+  if (tileAt(m, tx, ty) === 'K' && npcAt(G.map, tx + dx, ty + dy)) { tx += dx; ty += dy; }
   const npc = npcAt(G.map, tx, ty);
-  if (npc) { npc.dir = OPP[G.dir]; await talkNpc(npc); return; }
-  if (m.signs[tx + ',' + ty]) { await say(m.signs[tx + ',' + ty]); return; }
-  if (m.doors[tx + ',' + ty]) await m.doors[tx + ',' + ty]();
+  if (npc) { if (!npc.mon) npc.dir = OPP[G.dir]; await talkNpc(npc); return; }
+  const k = tx + ',' + ty;
+  if (m.signs[k]) { await say(m.signs[k]); return; }
+  if (m.chests && m.chests[k]) { await openChest(m, k); return; }
+  const door = m.doors[k];
+  if (door) { if (typeof door === 'function') await door(); else await warpTo(door); }
+}
+// skrzynia ze skarbem: każdy gracz otwiera ją raz (zapis w jego fladze)
+async function openChest(m, k) {
+  const f = 'chest_' + G.map + '_' + k, c = m.chests[k];
+  if (G.flags[f]) { await say('Skrzynia jest pusta.'); return; }
+  G.flags[f] = 1; Sound.sfx('up');
+  if (c.id === 'kd') { G.money += c.n; await say('W skrzyni jest ' + c.n + ' KD!'); }
+  else { G.bag[c.id] = (G.bag[c.id] || 0) + c.n; await say('W skrzyni: ' + c.n + '× ' + ITEMS[c.id].name + '!'); }
+  save();
 }
 async function talkNpc(n) {
+  if (n.mon) {   // rzadki Kulfon stojący na mapie – do złapania raz
+    await sayAll(n.lines || [SP[n.mon.id].name + ' patrzy na ciebie!']);
+    if (!G.party.some(m => m.hp > 0)) { await say('Twoje Kulfony nie mają sił do walki.'); return; }
+    const r = await startBattle({ wild: makeMon(n.mon.id, n.mon.lvl), intro: SP[n.mon.id].name + ' staje do walki!' });
+    if (r === 'caught') { G.flags[n.flag] = 1; save(); }
+    else if (r === 'win') await say(SP[n.mon.id].name + ' zemdlał, ale po chwili wraca do sił... Spróbuj go złapać!');
+    return;
+  }
   if (n.trainer) { if (G.defeated[n.id]) await say(n.after); else await trainerEncounter(n); return; }
   if (n.talk) { await n.talk(); return; }
   if (n.gift) {
@@ -984,12 +1043,32 @@ async function trainerEncounter(n) {
   const r = await startBattle({ trainer: n });
   if (r === 'win') { G.defeated[n.id] = 1; save(); }
 }
-async function wildEncounter() {
-  const m = MAPS[G.map], tot = m.wild.reduce((s, w) => s + w[3], 0);
+function pickWild(m) {
+  const tot = m.wild.reduce((s, w) => s + w[3], 0);
   let r = rnd() * tot, pick = m.wild[0];
   for (const w of m.wild) { r -= w[3]; if (r < 0) { pick = w; break; } }
-  await startBattle({ wild: makeMon(pick[0], ri(pick[1], pick[2])) });
+  let id = pick[0];
+  if (Events.on('rzadkie') && RARE.length && rnd() < 0.4) id = RARE[ri(0, RARE.length - 1)];   // wydarzenie taty
+  return makeMon(id, ri(pick[1], pick[2]));
 }
+async function wildEncounter() {
+  const m = MAPS[G.map];
+  if (typeof Team !== 'undefined' && Team.canDuo()) { await Duo.hostStart(pickWild(m), pickWild(m)); return; }
+  await startBattle({ wild: pickWild(m) });
+}
+// wydarzenia świata (podwójne doświadczenie, deszcz rzadkich) – włącza tata
+const Events = {
+  list: {}, on(k) { const u = this.list[k]; return !!u && new Date(u) > new Date(); },
+  async load(announce) {
+    if (!Net.profile) return;
+    const before = { xp2: this.on('xp2'), rzadkie: this.on('rzadkie') };
+    try { this.list = {}; (await Net.events()).forEach(e => this.list[e.key] = e.until); } catch (e) { return; }
+    if (!announce || Spect.on) return;
+    const min = k => Math.max(1, Math.round((new Date(this.list[k]) - new Date()) / 60000));
+    if (this.on('xp2') && !before.xp2) notes.push({ lines: ['TATA JAREK ogłasza: PODWÓJNE DOŚWIADCZENIE!', 'Przez ' + min('xp2') + ' min wszystkie walki dają 2× więcej punktów!'] });
+    if (this.on('rzadkie') && !before.rzadkie) notes.push({ lines: ['TATA JAREK ogłasza: DESZCZ RZADKICH KULFONÓW!', 'Przez ' + min('rzadkie') + ' min w trawie i jaskiniach pojawiają się rzadkie Kulfony!'] });
+  }
+};
 async function profTalk() {
   if (G.flags.starter) {
     if (G.badges.length) await sayAll(['PROF. GAŁĄZKA: Masz już ' + G.badges.length + (G.badges.length === 1 ? ' odznakę' : ' odznaki') + '! Jestem z ciebie dumny!', 'Mistrz USZATEK czeka na tych, którzy zdobędą wszystkie osiem. Ruszaj dalej!']);
@@ -1119,7 +1198,7 @@ async function startBattle(opt) {
   await fade(1, 0.1);
   const enemy = opt.wild ? [opt.wild] : opt.trainer.team.map(([id, l]) => makeMon(id, l));
   const pi = G.party.findIndex(m => m.hp > 0);
-  B = { wild: !!opt.wild, trainer: opt.trainer, enemy, ei: 0, E: enemy[0], pi, P: G.party[pi],
+  B = { wild: !!opt.wild, trainer: opt.trainer, intro: opt.intro, enemy, ei: 0, E: enemy[0], pi, P: G.party[pi],
     st: { p: { atk: 0, def: 0 }, e: { atk: 0, def: 0 } }, flash: null, ball: 0, shake: 0, prompt: null, moveInfo: null,
     efo: 0, pfo: 0, enemyFaint: false, playerFaint: false, showTrainer: !opt.wild, playerHidden: true, hideEnemy: false };
   B.E.dhp = B.E.hp; B.P.dhp = B.P.hp;
@@ -1138,7 +1217,7 @@ async function startBattle(opt) {
   return result;
 }
 async function battleLoop() {
-  if (B.wild) await say('Dziki ' + B.E.name + ' wyskoczył z trawy!');
+  if (B.wild) await say(B.intro || ('Dziki ' + B.E.name + (MAPS[G.map] && MAPS[G.map].cave ? ' wyłania się z ciemności!' : ' wyskoczył z trawy!')));
   else { await say(B.trainer.name + ' chce walczyć!'); B.showTrainer = false; markSeen(B.E.id); await say(B.trainer.name + ' wysyła ' + B.E.name + '!'); }
   B.playerHidden = false; await say('Naprzód, ' + B.P.name + '!');
   for (;;) {
@@ -1236,7 +1315,7 @@ async function attack(side, idx) {
 async function enemyFainted() {
   B.enemyFaint = true; await wait(22);
   await say(pre('e') + B.E.name + ' mdleje!');
-  const gain = Math.max(1, Math.floor(SP[B.E.id].exp * B.E.lvl / 5 * (B.wild ? 1 : 1.5)));
+  const gain = Math.max(1, Math.floor(SP[B.E.id].exp * B.E.lvl / 5 * (B.wild ? 1 : 1.5) * (Events.on('xp2') ? 2 : 1) * (B.trainer && B.trainer.friendly ? 0.3 : 1)));
   await gainExp(B.P, gain);
   B.enemyFaint = false;
   if (!B.wild) {
@@ -1330,8 +1409,11 @@ function drawOW() {
   const fo = Spect.on && Spect.follow && World.others[Spect.follow];
   const camX = (fo ? fo.px : ppx) - W / 2 + T / 2, camY = (fo ? fo.py : ppy) - H / 2 + T / 2 - 16;
   const x0 = Math.floor(camX / T), y0 = Math.floor(camY / T);
-  for (let ty = y0; ty <= y0 + H / T + 1; ty++) for (let tx = x0; tx <= x0 + W / T + 1; tx++)
-    ctx.drawImage(tileImg(tileAt(m, tx, ty), an), Math.round(tx * T - camX), Math.round(ty * T - camY), T, T);
+  for (let ty = y0; ty <= y0 + H / T + 1; ty++) for (let tx = x0; tx <= x0 + W / T + 1; tx++) {
+    let ch = tileAt(m, tx, ty);
+    if (ch === 'X' && G.flags['chest_' + G.map + '_' + tx + ',' + ty]) ch = 'x';
+    ctx.drawImage(tileImg(ch, an), Math.round(tx * T - camX), Math.round(ty * T - camY), T, T);
+  }
   const ents = m.npcs.map(n => ({ n, y: n.y * T + (n.moving ? DIRS[n.dir][1] * n.off : 0) }));
   ents.push({ player: true, y: ppy });
   for (const o of Object.values(World.others)) if (o.map === G.map) ents.push({ o, y: o.py });
@@ -1352,10 +1434,22 @@ function drawOW() {
     } else {
       const n = e.n, sx = Math.round(n.x * T + (n.moving ? DIRS[n.dir][0] * n.off : 0) - camX), sy = Math.round(e.y - camY);
       if (sx < -T || sx > W || sy < -T || sy > H) continue;
+      if (npcHidden(n)) continue;
+      if (n.mon) { const s = SP[n.mon.id]; ctx.drawImage(sprite(s.tpl, s.pal), sx - 8, sy - 16 + ((frame >> 4) & 1) * 2, 48, 48); continue; }
       ctx.drawImage(humanSprite(n.dir, n.pal), sx, sy - 4, T, T);
       if (n.bang) { box(sx + 4, sy - 32, 24, 26); txt('!', sx + 16, sy - 27, '#d02020', 'bold 18px monospace', 'center'); }
     }
   }
+  if (m.dark) {   // ciemna jaskinia: widać tylko wokół gracza
+    const cx = Math.round((fo ? fo.px : ppx) - camX) + T / 2, cy = Math.round((fo ? fo.py : ppy) - camY) + T / 2;
+    const g = ctx.createRadialGradient(cx, cy, 36, cx, cy, 120);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.9)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  const tags = [];
+  if (Events.on('xp2')) tags.push('2× PD'); if (Events.on('rzadkie')) tags.push('RZADKIE!');
+  if (typeof Team !== 'undefined' && Team.partner && World.others[Team.partner]) tags.push('DRUŻYNA: ' + World.others[Team.partner].name);
+  if (tags.length && !Spect.on) { ctx.font = 'bold 10px "Courier New",monospace'; const t = tags.join(' • '), w = ctx.measureText(t).width + 10; ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(W - w - 4, 4, w, 15); txt(t, W - 9, 6, '#f8d040', 'bold 10px "Courier New",monospace', 'right'); }
   if (Spect.on) Spect.hud();
   if (P.banner && P.banner.t > 0) {
     P.banner.t--; ctx.font = FONT; const w = ctx.measureText(P.banner.text).width + 36;
@@ -1424,7 +1518,7 @@ function drawTitle() {
   const id = DEX[titleMon] || 'iskrolis', s = SP[id];
   ctx.drawImage(sprite(s.tpl, s.pal), 112, 104, 96, 96);
   if (!stack.length && frame % 60 < 40) txt('Naciśnij START lub A', 160, 236, '#202020', FONT, 'center');
-  txt('wersja 0.4 – gra wspólna', 160, 266, '#305030', 'bold 11px monospace', 'center');
+  txt('wersja 0.5 – drużyna i podziemia', 160, 266, '#305030', 'bold 11px monospace', 'center');
 }
 let introShow = 'prof';
 function drawIntro() {
@@ -1440,6 +1534,7 @@ function draw() {
   else if (scene === 'overworld') drawOW();
   else if (scene === 'battle' && B) drawBattle();
   else if (scene === 'evo') drawEvo();
+  else if (scene === 'duo') Duo.draw();
   for (const w of stack) w.draw();
   if (screenFlash) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
   if (FADE > 0) { ctx.globalAlpha = FADE; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
@@ -1459,6 +1554,7 @@ function loop() {
   else if (scene === 'overworld' && !busy) owUpdate();
   if (G && scene !== 'title') G.time += 1 / 60;
   World.tick();
+  if (scene === 'duo') Duo.tick();
   draw();
   pressed.clear();
   requestAnimationFrame(loop);
@@ -1541,6 +1637,7 @@ async function onlineStart() {
   setInterval(syncRewards, 60000);   // zapas, gdyby powiadomienia na żywo zawiodły
   Chat.show();
   World.start(true);
+  Events.load(false); Net.listenEvents(() => Events.load(true));
 }
 function loginScreen() {
   return new Promise(res => {
@@ -1562,8 +1659,11 @@ function loginScreen() {
 }
 const notes = [];   // komunikaty czekające, aż gracz będzie w świecie (nie w walce ani w menu)
 async function runNote(n) {
+  if (n.invite) { await Team.answer(n.invite); return; }
   Sound.sfx('up');
-  await sayAll(n.lines);
+  await sayAll(n.lines || []);
+  if (n.warp) await warpTo(n.warp);
+  if (n.wild) { if (G.party.some(m => m.hp > 0)) await startBattle({ wild: makeMon(n.wild.id, Math.max(2, Math.min(100, n.wild.lvl))) }); else await say('...ale twoje Kulfony nie mają sił. Uciekł!'); }
   if (n.battle) await startBattle({ trainer: n.battle });
   save();
 }
@@ -1594,6 +1694,9 @@ async function syncRewards() {
 }
 function applyGift(g) {
   const p = g.payload || {};
+  if (g.kind === 'teleport' && MAPS[p.map]) { notes.push({ lines: ['TATA JAREK cię przywołuje! Wszystko wiruje...'], warp: { map: p.map, x: p.x, y: p.y, dir: p.dir || 'down' } }); return; }
+  if (g.kind === 'leczenie') { healAll(); notes.push({ lines: ['TATA JAREK leczy twoje Kulfony! Są w pełni sił!'] }); return; }
+  if (g.kind === 'dziki' && SP[p.id]) { markSeen(p.id); notes.push({ lines: ['Coś szeleści w pobliżu... To dziki ' + SP[p.id].name + '!', 'Zesłał go TATA JAREK. Spróbuj go złapać!'], wild: { id: p.id, lvl: p.lvl || 10 } }); return; }
   if (g.kind === 'przedmiot') {
     if (p.id === 'kd') G.money += p.n || 0; else G.bag[p.id] = (G.bag[p.id] || 0) + (p.n || 1);
     const label = p.id === 'kd' ? (p.n + ' KD') : (p.n + '× ' + (ITEMS[p.id] ? ITEMS[p.id].name : p.id));
@@ -1704,7 +1807,8 @@ const World = {
     if (!this.joined) this.joined = await Net.joinWorld({
       pos: p => this.onPos(p), emote: p => this.onEmote(p),
       join: () => { this.last = ''; },                 // ktoś wszedł – wyślij mu swoją pozycję
-      leave: k => { delete this.others[k]; if (Spect.follow === k) Spect.follow = null; } });
+      evt: p => { if (p && p.to === Net.uid() && typeof Team !== 'undefined') Team.onEvt(p); },
+      leave: k => { delete this.others[k]; if (Spect.follow === k) Spect.follow = null; if (typeof Team !== 'undefined') Team.lost(k); } });
     if (!this.joined) { Chat.sys('Nie udało się połączyć ze światem – nie widać innych graczy.'); return; }
     if (visible) await this.show();
   },
@@ -1723,6 +1827,7 @@ const World = {
   status() {
     if (scene === 'battle' && B && B.P && B.E) return 'walka: ' + B.P.name + ' Lv' + B.P.lvl + ' (' + B.P.hp + '/' + B.P.maxhp + ') kontra ' + (B.wild ? 'dziki ' : (B.trainer ? B.trainer.name + ': ' : '')) + B.E.name + ' Lv' + B.E.lvl + ' (' + B.E.hp + '/' + B.E.maxhp + ')';
     if (scene === 'evo') return 'ewolucja!';
+    if (scene === 'duo') return 'walka drużynowa!';
     return stack.length ? 'czyta / w menu' : '';
   },
   tick() {
@@ -1732,7 +1837,7 @@ const World = {
       if (Math.abs(tx - o.px) > T * 3 || Math.abs(ty - o.py) > T * 3) { o.px = tx; o.py = ty; }
       o.px += Math.sign(tx - o.px) * Math.min(3, Math.abs(tx - o.px)); o.py += Math.sign(ty - o.py) * Math.min(3, Math.abs(ty - o.py));
       if (o.wave) o.wave--;
-      if (now - o.seen > 15000) delete this.others[k];   // brak sygnału = gracz wyszedł
+      if (now - o.seen > 15000) { delete this.others[k]; if (typeof Team !== 'undefined') Team.lost(k); }   // brak sygnału = gracz wyszedł
     }
     if (!this.visible || !G || !this.joined) return;
     const st = this.status(), key = [G.map, G.x, G.y, G.dir, st].join('|');
@@ -1758,7 +1863,9 @@ async function playerMenu(o) {
       lose: ['TATA JAREK: NIEMOŻLIWE! Pokonałeś SUPERKULFONY taty!', 'Jesteś prawdziwym mistrzem!'] } });
     return;
   }
-  const c = await choose(['POMACHAJ', 'DAJ PRZEDMIOT', 'DAJ KULFONA', 'ANULUJ'], { x: 150, y: 76, w: 166, cancel: 3, prompt: 'To ' + o.name + '! Co robisz?' });
+  const inTeam = Team.partner === o.uid;
+  const c = await choose(['POMACHAJ', 'DAJ PRZEDMIOT', 'DAJ KULFONA', inTeam ? 'OPUŚĆ DRUŻYNĘ' : 'ZAPROŚ DO DRUŻYNY', 'ANULUJ'], { x: 130, y: 50, w: 186, cancel: 4, prompt: 'To ' + o.name + '! Co robisz?' });
+  if (c === 3) { await Team.toggle(o); return; }
   if (c === 0) await wave();
   else if (c === 1) await giveItem(o);
   else if (c === 2) await giveKulfon(o);
@@ -1820,17 +1927,18 @@ const Chat = {
 };
 // tryb TATY: niewidzialny podgląd świata, patrzenie oczami syna, ujawnianie się
 const Spect = {
-  on: false, follow: null, cool: 0,
+  on: false, follow: null, cool: 0, noclip: false,
   start() {
     G = defaultG(); Object.assign(G, { name: 'TATA JAREK', pal: PAL.tata, map: 'kulfonowo', x: 9, y: 8 });
     this.on = true; this.follow = null;
     if (adminBlocker) { closeW(adminBlocker); adminBlocker = null; }
     scene = 'overworld'; FADE = 0; Sound.play(MAPS[G.map].music); showBanner();
-    Chat.show(); World.start(false);
+    Chat.show(); World.start(false); Events.load(false); Net.listenEvents(() => Events.load(false));
   },
   kids() { return Object.entries(World.others).filter(([, o]) => !o.admin); },
   update() {
     if (take('p')) { this.stop(); return true; }
+    if (take('g')) { script(godMenu); return true; }
     if (take('u')) { script(async () => { if (World.visible) { await World.hide(); await say('Znowu jesteś niewidzialny.'); } else { this.follow = null; await World.show(); await say('TATA JAREK pojawia się w świecie! Chłopcy cię widzą.'); } }); return true; }
     if (take('n') && !World.visible) { const ids = Object.keys(MAPS); G.map = ids[(ids.indexOf(G.map) + 1) % ids.length]; G.x = Math.floor(MAPS[G.map].w / 2); G.y = Math.floor(MAPS[G.map].h / 2); this.follow = null; showBanner(); Sound.play(MAPS[G.map].music); return true; }
     for (let d = 0; d <= 9; d++) if (take('k' + d)) {
@@ -1855,7 +1963,7 @@ const Spect = {
     ctx.fillStyle = 'rgba(10,10,30,0.72)'; ctx.fillRect(0, H - 58, W, 58);
     txt((World.visible ? 'WIDOCZNY' : 'NIEWIDZIALNY') + (this.follow && World.others[this.follow] ? '  •  oczami: ' + World.others[this.follow].name : ''), 6, H - 55, World.visible ? '#80ff80' : '#f8d040', S);
     txt(kids.length ? kids.map(([, o], i) => (i + 1) + ' ' + o.name + ' (' + (MAPS[o.map] ? MAPS[o.map].name : o.map) + ')').join('  ') : 'Nikt z chłopców teraz nie gra.', 6, H - 41, '#ffffff', S);
-    txt('0 swobodnie N mapa U ujawnij T czat P panel', 6, H - 27, '#a0b0d0', 'bold 10px "Courier New",monospace');
+    txt('0 swob. N mapa U ujawnij G TRYB BOGA T czat P panel', 6, H - 27, '#a0b0d0', 'bold 10px "Courier New",monospace');
     const o = this.follow && World.others[this.follow];
     if (o && o.status) txt(o.name + ' – ' + o.status, 6, H - 13, '#ffd0a0', 'bold 10px "Courier New",monospace');
   },
@@ -1867,11 +1975,102 @@ const Spect = {
   }
 };
 
+// ---------- 13. TRYB BOGA TATY ----------
+// lista z przewijaniem (gdy opcji jest więcej, niż mieści się na ekranie)
+class ListPicker {
+  constructor(title, items, r) { this.title = title; this.items = items; this.r = r; this.i = 0; this.top = 0; }
+  update() {
+    const n = this.items.length;
+    if (take('up')) this.i = (this.i + n - 1) % n;
+    if (take('down')) this.i = (this.i + 1) % n;
+    if (take('left')) this.i = Math.max(0, this.i - 8);
+    if (take('right')) this.i = Math.min(n - 1, this.i + 8);
+    if (this.i < this.top) this.top = this.i; if (this.i > this.top + 8) this.top = this.i - 8;
+    if (take('a')) { Sound.sfx('blip'); closeW(this, this.i); } else if (take('b')) closeW(this, -1);
+  }
+  draw() {
+    box(40, 4, 276, 280); txt(this.title, 56, 14, '#303080', 'bold 13px "Courier New",monospace');
+    for (let k = 0; k < 9; k++) {
+      const idx = this.top + k; if (idx >= this.items.length) break;
+      const y = 40 + k * 26; txt(this.items[idx], 70, y, '#202020', 'bold 13px "Courier New",monospace'); if (idx === this.i) arrowR(56, y);
+    }
+    if (this.items.length > 9) txt((this.i + 1) + '/' + this.items.length, 300, 262, '#808080', 'bold 10px monospace', 'right');
+  }
+}
+function pickList(title, items) { return new Promise(r => stack.push(new ListPicker(title, items, r))); }
+// najbliższe wolne pole (do teleportu) – szukanie wszerz od wskazanego punktu
+function findSpot(mapId, x0, y0) {
+  const m = MAPS[mapId]; x0 = x0 ?? Math.floor(m.w / 2); y0 = y0 ?? Math.floor(m.h / 2);
+  const seen = new Set(), q = [[x0, y0]];
+  while (q.length) {
+    const [x, y] = q.shift(), k = x + ',' + y;
+    if (seen.has(k) || x < 0 || y < 0 || x >= m.w || y >= m.h) continue; seen.add(k);
+    const ch = m.tiles[y][x];
+    if (!SOLID.has(ch) && !npcAt(mapId, x, y) && !(m.warps && m.warps[k]) && !(x === x0 && y === y0 && World.at(mapId, x, y))) return { x, y };
+    q.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+  }
+  return { x: x0, y: y0 };
+}
+async function godMenu() {
+  const c = await choose(['TELEPORT', 'PRZEZ ŚCIANY: ' + (Spect.noclip ? 'TAK' : 'NIE'), 'DLA SYNA...', 'WYDARZENIA...', 'ZAMKNIJ'], { x: 120, y: 4, w: 196, cancel: 4, prompt: 'TRYB BOGA – co robimy?' });
+  if (c === 0) {
+    const kids = Spect.kids(), ids = Object.keys(MAPS);
+    const i = await pickList('TELEPORT', kids.map(([, o]) => 'DO: ' + o.name).concat(ids.map(id => MAPS[id].name)));
+    if (i < 0) return;
+    let dest;
+    if (i < kids.length) { const o = kids[i][1]; const sp = findSpot(o.map, o.x, o.y + 1); dest = { map: o.map, x: sp.x, y: sp.y }; }
+    else { const id = ids[i - kids.length]; dest = Object.assign({ map: id }, findSpot(id)); }
+    Spect.follow = null; await warpTo(Object.assign(dest, { dir: 'down' }));
+  } else if (c === 1) {
+    Spect.noclip = !Spect.noclip; await say(Spect.noclip ? 'Chodzisz przez ściany i drzewa (gdy jesteś widoczny).' : 'Ściany znowu cię zatrzymują.');
+  } else if (c === 2) {
+    const kids = Spect.kids();
+    const allP = await Net.players().catch(() => []);
+    const list = allP.map(p => ({ uid: p.id, name: p.name, online: kids.some(([k]) => k === p.id) }));
+    if (!list.length) { await say('Brak graczy.'); return; }
+    const ki = await pickList('KTÓRY SYN?', list.map(p => p.name + (p.online ? ' (gra teraz)' : ' (poza grą)')));
+    if (ki < 0) return; const kid = list[ki];
+    const a = await choose(['PRZYWOŁAJ DO MNIE', 'ULECZ DRUŻYNĘ', 'ZEŚLIJ DZIKIEGO KULFONA', 'ZEŚLIJ WALKĘ Z TATĄ', 'DAJ 3 SUPERKULE', 'ANULUJ'], { x: 76, y: 20, w: 240, cancel: 5, prompt: 'Dla: ' + kid.name });
+    if (a === 5) return;
+    try {
+      if (a === 0) { const sp = findSpot(G.map, G.x, G.y + 1); await Net.sendGift(kid.uid, 'teleport', { map: G.map, x: sp.x, y: sp.y, dir: 'up' }); await say(kid.name + ' zaraz tu będzie!'); }
+      else if (a === 1) { await Net.sendGift(kid.uid, 'leczenie', {}); await say('Drużyna: ' + kid.name + ' – wyleczona.'); }
+      else if (a === 2) {
+        const ids = Object.keys(SP).sort((x, y) => SP[x].n - SP[y].n);
+        const si = await pickList('JAKI KULFON?', ids.map(id => String(SP[id].n).padStart(3, '0') + ' ' + SP[id].name)); if (si < 0) return;
+        const lv = [5, 10, 15, 20, 25, 30, 40, 50];
+        const li = await pickList('POZIOM?', lv.map(String)); if (li < 0) return;
+        await Net.sendGift(kid.uid, 'dziki', { id: ids[si], lvl: lv[li] }); await say('Zesłano dzikiego ' + SP[ids[si]].name + ' (Lv' + lv[li] + '). ' + kid.name + ' może go złapać!');
+      }
+      else if (a === 3) {
+        const saves = await Net.allSaves().catch(() => []), sv = saves.find(x => x.player === kid.uid);
+        const base = ((sv && sv.data && sv.data.party) || []).reduce((m, x) => Math.max(m, x.lvl || 1), 5);
+        const d = await choose(['ŁATWA', 'TRUDNA', 'SUPER TATA'], { x: 196, y: 60, w: 120, cancel: -1, prompt: 'Trudność walki?' }); if (d < 0) return;
+        const pool = ['kretodon', 'plomylis', 'kropelor', 'lisciokot', 'piorunjez', 'sowiarz'];
+        const [n, lvl] = d === 0 ? [2, Math.max(2, base - 2)] : d === 1 ? [3, base + 3] : [6, base + 12];
+        await Net.sendGift(kid.uid, 'walka', { team: pool.slice(0, n).map(id => [id, lvl]), text: d === 2 ? 'TATA JAREK: Czas na SUPERKULFONY taty! Hehe!' : 'TATA JAREK: Sprawdźmy, czego się nauczyłeś!', money: d === 2 ? 2000 : 300 });
+        await say('Walka zesłana (poziom ' + lvl + ').');
+      }
+      else if (a === 4) { await Net.sendGift(kid.uid, 'przedmiot', { id: 'superkula', n: 3 }); await say('Wysłano 3 SUPERKULE.'); }
+    } catch (e) { await say('Nie udało się: ' + (e.message || e)); }
+  } else if (c === 3) {
+    const e = await choose(['2× PD (30 MIN)', 'RZADKIE (30 MIN)', 'WYŁĄCZ WSZYSTKO', 'ANULUJ'], { x: 96, y: 40, w: 220, cancel: 3, prompt: 'Wydarzenie dla wszystkich graczy' });
+    try {
+      if (e === 0) { await Net.setEvent('xp2', 30); await say('PODWÓJNE DOŚWIADCZENIE przez 30 minut!'); }
+      else if (e === 1) { await Net.setEvent('rzadkie', 30); await say('DESZCZ RZADKICH KULFONÓW przez 30 minut!'); }
+      else if (e === 2) { await Net.setEvent('xp2', 0); await Net.setEvent('rzadkie', 0); await say('Wydarzenia wyłączone.'); }
+    } catch (er) { await say('Nie udało się: ' + (er.message || er)); }
+    await Events.load(false);
+  }
+}
+
 // tryb testowy: dodaj ?debug do adresu, by mieć dostęp z konsoli
-if (/[?&]debug\b/.test(location.search)) window.K = { get G() { return G; }, MAPS, SP, makeMon, startBattle, script, say, stack, notes, syncRewards, World, Spect, Chat };
+if (/[?&]debug\b/.test(location.search)) window.K = { get G() { return G; }, MAPS, SP, makeMon, startBattle, script, say, stack, notes, syncRewards, World, Spect, Chat, Events, warpTo, get Team() { return Team; }, get Duo() { return Duo; } };
 Net.init();
 resize(); requestAnimationFrame(loop); main();
 </script>
 <script src="swiat2.js"></script>
+<script src="swiat3.js"></script>
+<script src="duo.js"></script>
 </body>
 </html>

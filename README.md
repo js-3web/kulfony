@@ -11,6 +11,8 @@ Gra w stylu klasycznych RPG z Game Boya dla Franka i Tymka. Punkty za prawdziwe 
 | `online.js` | komunikacja z bazą Supabase (logowanie, zapis, obowiązki, prezenty) |
 | `admin.js` | panel taty (otwiera się po zalogowaniu jako TATA) |
 | `swiat2.js` | paczka świata nr 2: Szepczący Las, Wierzbno, Ścieżka 3, Iskrzyce, 13 nowych Kulfonów |
+| `swiat3.js` | paczka świata nr 3: wnętrza domów, Kulfocentra, sale liderów, Jaskinia Echa, Stara Elektrownia, 7 Kulfonów |
+| `duo.js` | drużyna braci i walki 2 na 2 przez internet |
 | `config.js` | adres bazy i klucz publiczny (publiczny z założenia – zabezpieczenia są w bazie) |
 | `supabase.js` | biblioteka supabase-js 2.119.2 (kopia lokalna, bez zależności od zewnętrznych serwerów) |
 | `supabase/schema.sql` | opis bazy danych i reguł bezpieczeństwa (RLS) z komentarzami |
@@ -25,3 +27,11 @@ Gra w stylu klasycznych RPG z Game Boya dla Franka i Tymka. Punkty za prawdziwe 
 - Czat pod ekranem gry: klawisz **T** – pisz, **Enter** – wyślij, **Esc** – wróć do gry.
 - Tata: panel → „Wejdź do świata (niewidzialny)”. Klawisze: **1/2** – patrz oczami syna, **0** – swobodny lot, **N** – następna mapa, **U** – ujawnij/ukryj się, **T** – czat, **P** – powrót do panelu.
 - Gdy tata jest widoczny, synowie mogą podejść i wyzwać go do walki z SUPERKULFONAMI (przegrana nic nie kosztuje).
+
+## Drużyna i walki 2 na 2 (od wersji 0.5)
+Podejdź do brata → A → ZAPROŚ DO DRUŻYNY. Gdy jesteście blisko siebie (do 8 kroków) na tej samej mapie i nic nie robicie,
+trawa i jaskinie wypuszczają DWA dzikie Kulfony naraz. Każdy steruje swoim Kulfonem; złapany Kulfon trafia do tego, kto rzucił kulę.
+
+## Tryb boga taty (klawisz G w świecie)
+TELEPORT (do mapy albo do syna) • PRZEZ ŚCIANY • DLA SYNA: przywołaj do mnie, ulecz drużynę, ześlij dzikiego Kulfona
+(dowolny gatunek i poziom), ześlij walkę z tatą, daj Superkule • WYDARZENIA: 2× doświadczenie lub deszcz rzadkich Kulfonów na 30 minut.

@@ -248,3 +248,13 @@ create policy gifts_brat on public.gifts for insert to authenticated
     and ((kind = 'przedmiot' and payload->>'id' in ('kula','mikstura','superkula','supermikstura') and (payload->>'n')::int between 1 and 5)
          or (kind = 'kulfon' and payload ? 'mon')));
 create policy gifts_wyslane on public.gifts for select to authenticated using (created_by = (select auth.uid()));
+
+-- 14. TRYB BOGA TATY (wersja 0.5)
+alter table public.gifts drop constraint gifts_kind_check;
+alter table public.gifts add constraint gifts_kind_check
+  check (kind in ('przedmiot','kulfon','walka','wiadomosc','teleport','leczenie','dziki'));
+create table public.world_events (
+  key text primary key check (key in ('xp2','rzadkie')), until timestamptz not null, set_by uuid references public.profiles(id));
+alter table public.world_events enable row level security;
+create policy events_read  on public.world_events for select to authenticated using (true);
+create policy events_admin on public.world_events for all to authenticated using (public.is_admin()) with check (public.is_admin());
