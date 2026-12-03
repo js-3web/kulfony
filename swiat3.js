@@ -109,7 +109,7 @@ function addMap(id, m) {
 }
 const CENTER = [
   'WWWWWWWWWWWW',
-  'WB___nn___BW',
+  'WB___nn___QW',
   'W_KKKKKKKK_W',
   'WnnnnnnnnnnW',
   'WnnnnnnnnnnW',

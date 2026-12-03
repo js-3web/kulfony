@@ -521,6 +521,7 @@ function mkTile(ch, an) {
       for (const [x, y] of [[1, 3], [6, 1], [11, 4], [3, 9], [9, 8], [13, 10], [6, 12]]) { p(x, y + 2, 1, 3, '#6a5020'); p(x + 1, y, 1, 5, '#8a6a20'); p(x + 2, y + 2, 1, 3, '#6a5020'); p(x + 1, y, 1, 1, '#d0a040'); }
       break;
     case '&': { p(0, 0, 16, 16, '#d03010'); const o = an ? 3 : 0; p(2 + o, 3, 6, 2, '#f8a020'); p(8 - o, 9, 6, 2, '#f8d040'); p(1, 13, 4, 1, '#f86020'); break; }
+    case 'Q': p(0, 0, 16, 16, '#f8f0f0'); p(1, 9, 14, 7, '#a06a38'); p(1, 9, 14, 2, '#c89050'); p(3, 1, 10, 8, '#404850'); p(4, 2, 8, 5, an ? '#60d0f0' : '#40b0e0'); p(5, 3, 3, 1, '#ffffff'); p(7, 7, 2, 2, '#404850'); break;
     case ' ': p(0, 0, 16, 16, '#000'); break;
     default: p(0, 0, 16, 16, '#000');
   }
@@ -665,7 +666,7 @@ const PLAYER_PALS = [
   ['#f8c8a0', '#e0a020', '#3070e0', '#404040', '#302010'],
   ['#f8c8a0', '#e05050', '#30a050', '#304030', '#583818'],
   ['#f8c8a0', '#40a0a0', '#9050c0', '#403050', '#202020']];
-const SOLID = new Set(['T', 'R', 'H', 'S', '~', 'D', 'C', 'G', 'W', 'K', 'B', 'P', 'O', 'o', 'X', 'x', 'M', ' ', 'Y', '&']);
+const SOLID = new Set(['T', 'R', 'H', 'S', '~', 'D', 'C', 'G', 'W', 'K', 'B', 'P', 'O', 'o', 'X', 'x', 'M', ' ', 'Y', '&', 'Q']);
 const RARE = [];   // pula rzadkich Kulfonów na wydarzenie „deszcz rzadkich” (uzupełniana w paczkach świata)
 const MAPS = {
   kulfonowo: { name: 'KULFONOWO', music: 'town', tiles: [
@@ -998,6 +999,7 @@ async function interact() {
   const k = tx + ',' + ty;
   if (m.signs[k]) { await say(m.signs[k]); return; }
   if (m.chests && m.chests[k]) { await openChest(m, k); return; }
+  if (tileAt(m, tx, ty) === 'Q') { await boxMenu(); return; }
   const door = m.doors[k];
   if (door) { if (typeof door === 'function') await door(); else await warpTo(door); }
 }
@@ -1106,7 +1108,9 @@ async function profTalk() {
 async function kulfocentrum(hx, hy) {
   await say('Witaj w KULFOCENTRUM! W czym mogę pomóc?');
   for (;;) {
-    const c = await choose(['LECZENIE', 'SKLEP', 'WYJŚCIE'], { x: 170, y: 104, w: 146, cancel: 2, prompt: 'Wybierz, proszę.' });
+    const c0 = await choose(['LECZENIE', 'SKLEP', 'SKRZYNKA', 'WYJŚCIE'], { x: 170, y: 78, w: 146, cancel: 3, prompt: 'Wybierz, proszę.' });
+    if (c0 === 2) { await boxMenu(); continue; }
+    const c = c0 === 3 ? 2 : c0;
     if (c === 0) {
       if (!G.party.length) { await say('Nie masz jeszcze żadnego Kulfona!'); continue; }
       await say('Proszę chwilę zaczekać...'); healAll(); Sound.play('heal'); await wait(110); Sound.play(MAPS[G.map].music);
@@ -1114,6 +1118,30 @@ async function kulfocentrum(hx, hy) {
       await say('Twoje Kulfony są w pełni sił! Zapraszamy ponownie!');
     } else if (c === 1) await shop();
     else { await say('Powodzenia, trenerze!'); return; }
+  }
+}
+// SKRZYNKA KULFONÓW: miejsce na Kulfony, które nie mieszczą się w drużynie (max 6)
+async function boxMenu() {
+  await say('Włączasz komputer SKRZYNKI KULFONÓW...');
+  for (;;) {
+    const c = await choose(['WYJMIJ KULFONA', 'WŁÓŻ KULFONA', 'ZAMKNIJ'], { x: 120, y: 40, w: 196, cancel: 2, prompt: 'W drużynie: ' + G.party.length + '/6.  W skrzynce: ' + G.box.length + '.' });
+    if (c === 0) {
+      if (!G.box.length) { await say('Skrzynka jest pusta.'); continue; }
+      if (G.party.length >= 6) { await say('Drużyna jest pełna (6 Kulfonów). Najpierw włóż któregoś do skrzynki.'); continue; }
+      const i = await pickList('SKRZYNKA (' + G.box.length + ')', G.box.map(m => m.name + ' Lv' + m.lvl + ' ' + SP[m.id].type.slice(0, 6)));
+      if (i < 0) continue;
+      const m = G.box.splice(i, 1)[0];
+      m.hp = m.maxhp; m.moves.forEach(x => x.pp = MV[x.id].pp); delete m.dhp;
+      G.party.push(m); Sound.sfx('up'); save();
+      await say(m.name + ' dołącza do drużyny – wypoczęty i w pełni sił!');
+    } else if (c === 1) {
+      if (G.party.length <= 1) { await say('Musisz zostawić sobie choć jednego Kulfona!'); continue; }
+      const i = await partyScreen({ mode: 'view' }); if (i < 0) continue;
+      const m = G.party[i];
+      if (m.hp > 0 && G.party.filter(x => x.hp > 0).length === 1) { await say('To twój ostatni sprawny Kulfon – zostaw go w drużynie!'); continue; }
+      G.party.splice(i, 1); m.hp = m.maxhp; delete m.dhp; G.box.push(m); Sound.sfx('ball'); save();
+      await say(m.name + ' odpoczywa w skrzynce.');
+    } else return;
   }
 }
 async function shop() {
@@ -1393,7 +1421,7 @@ async function throwBall(id = 'kula') {
     Sound.play('victory'); await say('Hura! ' + E.name + ' został złapany!');
     markCaught(E.id); delete E.dhp;
     if (G.party.length < 6) G.party.push(E);
-    else { G.box.push(E); await say(E.name + ' trafia do SKRZYNKI w KULFOCENTRUM.'); }
+    else { G.box.push(E); await say(E.name + ' trafia do SKRZYNKI. Wyjmiesz go w każdym KULFOCENTRUM (komputer albo pielęgniarka).'); }
     return true;
   }
   B.ball = 0; B.hideEnemy = false;
@@ -1538,7 +1566,7 @@ function drawTitle() {
   const id = DEX[titleMon] || 'iskrolis', s = SP[id];
   ctx.drawImage(sprite(s.tpl, s.pal), 112, 104, 96, 96);
   if (!stack.length && frame % 60 < 40) txt('Naciśnij START lub A', 160, 236, '#202020', FONT, 'center');
-  txt('wersja 0.7 – osiem odznak', 160, 266, '#305030', 'bold 11px monospace', 'center');
+  txt('wersja 0.7.1 – skrzynka', 160, 266, '#305030', 'bold 11px monospace', 'center');
 }
 let introShow = 'prof';
 function drawIntro() {

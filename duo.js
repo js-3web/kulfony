@@ -249,7 +249,7 @@ const Duo = {
       if (!SP[src.id]) continue;
       const m = { id: src.id, name: SP[src.id].name, lvl: Math.max(1, Math.min(100, src.lvl | 0)), exp: 0, moves: (src.moves || []).filter(x => MV[x.id]).map(x => ({ id: x.id, pp: MV[x.id].pp })) };
       m.exp = expFor(m.lvl); calc(m); m.hp = Math.max(1, Math.min(m.maxhp, src.hp | 0)); markCaught(m.id);
-      if (G.party.length < 6) { G.party.push(m); await say(m.name + ' dołącza do twojej drużyny!'); } else { G.box.push(m); await say(m.name + ' trafia do SKRZYNKI.'); }
+      if (G.party.length < 6) { G.party.push(m); await say(m.name + ' dołącza do twojej drużyny!'); } else { G.box.push(m); await say(m.name + ' trafia do SKRZYNKI – wyjmiesz go w KULFOCENTRUM.'); }
     }
     if (result === 'win') await checkEvolutions();
     scene = 'overworld';
