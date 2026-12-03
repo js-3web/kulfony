@@ -515,6 +515,12 @@ function mkTile(ch, an) {
       for (const [x, y] of [[1, 3], [6, 1], [11, 4], [3, 9], [9, 8], [13, 10], [6, 12]]) { p(x, y + 2, 1, 3, '#5a8a9a'); p(x + 1, y, 1, 5, '#5a8a9a'); p(x + 2, y + 2, 1, 3, '#5a8a9a'); p(x + 1, y, 1, 1, '#ffffff'); }
       break;
     case 'Y': p(0, 0, 16, 16, '#eef4fa'); p(7, 12, 2, 4, '#6a4a2a'); p(6, 0, 4, 3, '#2a5a3a'); p(4, 3, 8, 4, '#2a5a3a'); p(2, 7, 12, 5, '#2a5a3a'); p(5, 1, 2, 1, '#ffffff'); p(3, 4, 3, 1, '#ffffff'); p(2, 8, 4, 1, '#ffffff'); p(10, 8, 3, 1, '#ffffff'); break;
+    // --- wulkan ---
+    case '%': p(0, 0, 16, 16, '#8a7a72'); p(3, 4, 2, 1, '#6a5a52'); p(11, 2, 1, 1, '#a0908a'); p(8, 11, 2, 1, '#6a5a52'); p(13, 13, 1, 1, '#5a4a42'); break;
+    case '^': p(0, 0, 16, 16, '#9a8a6a');
+      for (const [x, y] of [[1, 3], [6, 1], [11, 4], [3, 9], [9, 8], [13, 10], [6, 12]]) { p(x, y + 2, 1, 3, '#6a5020'); p(x + 1, y, 1, 5, '#8a6a20'); p(x + 2, y + 2, 1, 3, '#6a5020'); p(x + 1, y, 1, 1, '#d0a040'); }
+      break;
+    case '&': { p(0, 0, 16, 16, '#d03010'); const o = an ? 3 : 0; p(2 + o, 3, 6, 2, '#f8a020'); p(8 - o, 9, 6, 2, '#f8d040'); p(1, 13, 4, 1, '#f86020'); break; }
     case ' ': p(0, 0, 16, 16, '#000'); break;
     default: p(0, 0, 16, 16, '#000');
   }
@@ -659,7 +665,7 @@ const PLAYER_PALS = [
   ['#f8c8a0', '#e0a020', '#3070e0', '#404040', '#302010'],
   ['#f8c8a0', '#e05050', '#30a050', '#304030', '#583818'],
   ['#f8c8a0', '#40a0a0', '#9050c0', '#403050', '#202020']];
-const SOLID = new Set(['T', 'R', 'H', 'S', '~', 'D', 'C', 'G', 'W', 'K', 'B', 'P', 'O', 'o', 'X', 'x', 'M', ' ', 'Y']);
+const SOLID = new Set(['T', 'R', 'H', 'S', '~', 'D', 'C', 'G', 'W', 'K', 'B', 'P', 'O', 'o', 'X', 'x', 'M', ' ', 'Y', '&']);
 const RARE = [];   // pula rzadkich Kulfonów na wydarzenie „deszcz rzadkich” (uzupełniana w paczkach świata)
 const MAPS = {
   kulfonowo: { name: 'KULFONOWO', music: 'town', tiles: [
@@ -977,7 +983,7 @@ async function onStep() {
   if (Spect.on) return;
   if (await checkTrainers()) return;
   const ch = m.tiles[G.y][G.x];
-  const grass = (ch === ',' || ch === ';') ? 0.1 : (m.cave && (ch === ':' || ch === '#' || ch === '_')) ? 0.06 : 0;
+  const grass = ',;^'.includes(ch) ? 0.1 : (m.cave && ':#_%'.includes(ch)) ? 0.06 : 0;
   if (grass && m.wild && G.party.some(x => x.hp > 0) && rnd() < grass) await wildEncounter();
 }
 async function interact() {
@@ -1437,7 +1443,7 @@ function drawOW() {
       const bob = P.moving && (P.off >> 3) % 2 ? -2 : 0;
       ctx.drawImage(humanSprite(G.dir, G.pal || PLAYER_PALS[G.color] || PLAYER_PALS[0]), sx, sy - 4 + bob, T, T);
       const under = m.tiles[G.y][G.x];
-      if (!P.moving && (under === ',' || under === ';')) ctx.drawImage(tileImg(under, an), 0, 10, 16, 6, sx, sy + 20, T, 12);
+      if (!P.moving && ',;^'.includes(under)) ctx.drawImage(tileImg(under, an), 0, 10, 16, 6, sx, sy + 20, T, 12);
     } else {
       const n = e.n, sx = Math.round(n.x * T + (n.moving ? DIRS[n.dir][0] * n.off : 0) - camX), sy = Math.round(e.y - camY);
       if (sx < -T || sx > W || sy < -T || sy > H) continue;
@@ -1532,7 +1538,7 @@ function drawTitle() {
   const id = DEX[titleMon] || 'iskrolis', s = SP[id];
   ctx.drawImage(sprite(s.tpl, s.pal), 112, 104, 96, 96);
   if (!stack.length && frame % 60 < 40) txt('Naciśnij START lub A', 160, 236, '#202020', FONT, 'center');
-  txt('wersja 0.6 – lód i duchy', 160, 266, '#305030', 'bold 11px monospace', 'center');
+  txt('wersja 0.7 – osiem odznak', 160, 266, '#305030', 'bold 11px monospace', 'center');
 }
 let introShow = 'prof';
 function drawIntro() {
@@ -2101,6 +2107,7 @@ resize(); requestAnimationFrame(loop); main();
 <script src="swiat2.js"></script>
 <script src="swiat3.js"></script>
 <script src="swiat4.js"></script>
+<script src="swiat5.js"></script>
 <script src="duo.js"></script>
 </body>
 </html>
