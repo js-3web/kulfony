@@ -193,6 +193,8 @@ function makeGym(cfg) {
   };
 }
 
+window.makeGym = makeGym;   // udostępnione kolejnym paczkom świata
+
 // ---------- Brzozowo: otwieramy drogę na północ ----------
 MAPS.brzozowo.tiles[0] = 'TTTTTTTTT==TTTTTTTTT';
 MAPS.brzozowo.exits.up = { map: 'sciezka2', d: -2 };

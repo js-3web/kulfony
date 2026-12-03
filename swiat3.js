@@ -136,6 +136,7 @@ function makeCenter(town, ox, oy) {
     { id: id + '_s', x: 6, y: 1, dir: 'down', pal: PAL.sklep, talk: async () => { await say('SKLEPIKARZ: Dzień dobry! Czego potrzebujesz na wyprawę?'); await shop(); } }] }));
   MAPS[town].doors[ox + ',' + oy] = { map: id, x: 5, y: 6, dir: 'up' };
 }
+Object.assign(window, { room, addMap, makeCenter, CENTER, GYM });   // dla kolejnych paczek świata
 makeCenter('kulfonowo', 15, 11);
 makeCenter('brzozowo', 14, 5);
 makeCenter('wierzbno', 4, 4);
@@ -156,6 +157,7 @@ const wandaTalk = MAPS.wierzbno.doors['14,4'];
 makeGymRoom('wierzbno', 14, 4, 'LIDERKA WANDA', PAL.wanda, wandaTalk,
   { id: 'u_zuza', name: 'PŁYWACZKA ZUZA', pal: PAL.girl, team: [['rybus', 13], ['zolwik', 14]],
     before: ['Zanim dopłyniesz do liderki, musisz pokonać mnie!'], lose: ['Plusk! Przegrałam.'], after: 'Liderka WANDA ma SZCZUPORA. Uważaj na jego zęby!', money: 200 });
+window.makeGymRoom = makeGymRoom;
 const pradekTalk = MAPS.iskrzyce.doors['14,4'];
 makeGymRoom('iskrzyce', 14, 4, 'LIDER PRĄDEK', PAL.pradek, pradekTalk,
   { id: 'u_wiesiek', name: 'ELEKTRYK WIESIEK', pal: PAL.elek, team: [['kolczak', 18], ['burzowiec', 19]],

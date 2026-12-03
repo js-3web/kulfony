@@ -12,6 +12,7 @@ Gra w stylu klasycznych RPG z Game Boya dla Franka i Tymka. Punkty za prawdziwe 
 | `admin.js` | panel taty (otwiera się po zalogowaniu jako TATA) |
 | `swiat2.js` | paczka świata nr 2: Szepczący Las, Wierzbno, Ścieżka 3, Iskrzyce, 13 nowych Kulfonów |
 | `swiat3.js` | paczka świata nr 3: wnętrza domów, Kulfocentra, sale liderów, Jaskinia Echa, Stara Elektrownia, 7 Kulfonów |
+| `swiat4.js` | paczka świata nr 4: Mroźna Przełęcz, Szronowo, Mglisty Las, Mglisko, Wieża Duchów, typy LODOWY i DUCH, 13 Kulfonów |
 | `duo.js` | drużyna braci i walki 2 na 2 przez internet |
 | `config.js` | adres bazy i klucz publiczny (publiczny z założenia – zabezpieczenia są w bazie) |
 | `supabase.js` | biblioteka supabase-js 2.119.2 (kopia lokalna, bez zależności od zewnętrznych serwerów) |
