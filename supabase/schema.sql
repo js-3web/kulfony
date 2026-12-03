@@ -224,3 +224,11 @@ alter table public.weekly_rewards enable row level security;
 create policy wr_read  on public.weekly_rewards for select to authenticated using (player = auth.uid() or public.is_admin());
 create policy wr_admin on public.weekly_rewards for update to authenticated using (public.is_admin()) with check (public.is_admin());
 -- funkcje week_percent(), claim_week_bonus(), my_week() – pełna treść w migracji „kulfony_nagroda_tygodniowa” w Supabase
+
+-- 12. KOPIE ZAPASOWE ZAPISÓW (przed każdą większą aktualizacją gry)
+create table public.save_backups (
+  id bigserial primary key,
+  player uuid not null references public.profiles(id) on delete cascade,
+  data jsonb not null, reason text not null, created_at timestamptz not null default now());
+alter table public.save_backups enable row level security;
+create policy backups_admin on public.save_backups for all to authenticated using (public.is_admin()) with check (public.is_admin());

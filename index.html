@@ -582,8 +582,8 @@ const SP = {
 };
 const DEX = []; for (let n = 1; n <= 100; n++) DEX.push(Object.keys(SP).find(k => SP[k].n === n) || null);
 const ITEMS = {
-  kula: { name: 'KULFOKULA', price: 200, desc: 'Łapie dzikie Kulfony.' },
-  mikstura: { name: 'MIKSTURA', price: 300, desc: 'Leczy 20 PŻ.' }
+  kula: { name: 'KULFOKULA', acc: 'KULFOKULĘ', price: 200, desc: 'Łapie dzikie Kulfony.', catch: 1 },
+  mikstura: { name: 'MIKSTURA', price: 300, desc: 'Leczy 20 PŻ.', heal: 20 }
 };
 const expFor = l => l * l * l;
 function calc(m) {
@@ -790,7 +790,7 @@ class Menu {
 function choose(opts, o = {}) { return new Promise(r => stack.push(new Menu(opts, o, r))); }
 
 class PartyScreen {
-  constructor(o, r) { this.o = o; this.r = r; this.i = 0; this.msg = null; }
+  constructor(o, r) { this.o = o; this.r = r; this.i = o && o.mode === 'forced' ? Math.max(0, G.party.findIndex(m => m.hp > 0)) : 0; this.msg = null; }
   update() {
     const n = G.party.length;
     if (take('up')) { this.i = (this.i + n - 1) % n; Sound.sfx('blip'); this.msg = null; }
@@ -977,7 +977,7 @@ async function wildEncounter() {
 }
 async function profTalk() {
   if (G.flags.starter) {
-    if (G.badges.length) await sayAll(['PROF. GAŁĄZKA: ODZNAKA GRUDKI! Jestem z ciebie dumny!', 'Kolejne miasta i liderzy czekają w następnej wersji gry!']);
+    if (G.badges.length) await sayAll(['PROF. GAŁĄZKA: Masz już ' + G.badges.length + (G.badges.length === 1 ? ' odznakę' : ' odznaki') + '! Jestem z ciebie dumny!', 'Mistrz USZATEK czeka na tych, którzy zdobędą wszystkie osiem. Ruszaj dalej!']);
     else await say('PROF. GAŁĄZKA: Idź na północ przez ŚCIEŻKĘ 1 do BRZOZOWA. Tam czeka lider KAMIL!');
     return;
   }
@@ -1011,7 +1011,7 @@ async function kulfocentrum(hx, hy) {
   }
 }
 async function shop() {
-  const ids = Object.keys(ITEMS);
+  const ids = Object.keys(ITEMS).filter(i => (ITEMS[i].badges || 0) <= G.badges.length);
   for (;;) {
     const c = await choose(ids.map(i => ITEMS[i].name + ' ' + ITEMS[i].price).concat(['WYJDŹ']), { x: 60, y: 60, w: 256, cancel: ids.length, prompt: 'Masz ' + G.money + ' KD (kulfodukatów). Co kupujesz?' });
     if (c >= ids.length) return;
@@ -1030,7 +1030,7 @@ async function gym() {
     onWin: async () => {
       G.badges.push('GRUDKA'); Sound.sfx('up');
       await say(G.name + ' otrzymuje KULFONOWĄ ODZNAKĘ GRUDKI!');
-      await sayAll(['To pierwsza z ośmiu odznak.', 'Gratulacje! To koniec wersji próbnej gry KULFONY.', 'Kolejne miasta, liderzy i mistrz USZATEK pojawią się w następnych wersjach!']);
+      await sayAll(['To pierwsza z ośmiu odznak.', 'LIDER KAMIL: Na północy, za SZEPCZĄCYM LASEM, leży WIERZBNO.', 'Tam czeka liderka WANDA i jej wodne Kulfony. Powodzenia!']);
     } };
   await startBattle({ trainer: leader });
 }
@@ -1078,18 +1078,18 @@ async function bagMenu(inBattle) {
     const c = await choose(ids.map(i => ITEMS[i].name + ' ×' + G.bag[i]).concat(['ZAMKNIJ']), { x: 90, y: 40, w: 226, cancel: ids.length, prompt: 'Którego przedmiotu użyć?' });
     if (c >= ids.length) return null;
     const id = ids[c];
-    if (id === 'kula') {
+    if (ITEMS[id].catch) {
       if (!inBattle) { await say('Tutaj nie można tego użyć.'); continue; }
       if (!B.wild) { await say('Nie wolno łapać Kulfonów innego trenera!'); continue; }
-      return { t: 'ball' };
+      return { t: 'ball', id };
     }
-    if (id === 'mikstura') {
+    if (ITEMS[id].heal) {
       const i = await partyScreen({ mode: 'item' }); if (i < 0) continue;
       const m = G.party[i];
       if (m.hp <= 0) { await say('MIKSTURA nie ocuci zemdlonego Kulfona. Pomoże KULFOCENTRUM.'); continue; }
       if (m.hp >= m.maxhp) { await say(m.name + ' ma pełne PŻ.'); continue; }
-      if (inBattle) return { t: 'potion', i };
-      G.bag.mikstura--; const h = Math.min(20, m.maxhp - m.hp); m.hp += h; Sound.sfx('up');
+      if (inBattle) return { t: 'potion', i, id };
+      G.bag[id]--; const h = Math.min(ITEMS[id].heal, m.maxhp - m.hp); m.hp += h; Sound.sfx('up');
       await say(m.name + ' odzyskuje ' + h + ' PŻ!');
     }
   }
@@ -1133,9 +1133,9 @@ async function battleLoop() {
       if (B.P.spd >= B.E.spd || rnd() < 0.6) { await say('Udało się uciec!'); return 'run'; }
       await say('Nie udało się uciec!');
     } else if (act.t === 'ball') {
-      G.bag.kula--; if (await throwBall()) return 'caught';
+      G.bag[act.id]--; if (await throwBall(act.id)) return 'caught';
     } else if (act.t === 'potion') {
-      G.bag.mikstura--; const m = G.party[act.i], h = Math.min(20, m.maxhp - m.hp); m.hp += h; Sound.sfx('up');
+      G.bag[act.id]--; const m = G.party[act.i], h = Math.min(ITEMS[act.id].heal, m.maxhp - m.hp); m.hp += h; Sound.sfx('up');
       if (m === B.P) await waitUntil(() => Math.abs(m.dhp - m.hp) < 0.01);
       await say(m.name + ' odzyskuje ' + h + ' PŻ!');
     } else if (act.t === 'switch') {
@@ -1198,10 +1198,11 @@ async function attack(side, idx) {
   if (rnd() * 100 >= mv.acc) { await say('Ale chybił!'); return; }
   if (!mv.pow) {
     const [stat, ch] = mv.eff, nm = stat === 'atk' ? 'ATAK' : 'OBRONA';
-    if (sD[stat] <= -6) { await say('Nic się nie stało!'); return; }
-    sD[stat] = Math.max(-6, sD[stat] + ch);
-    B.flash = { side: side === 'p' ? 'e' : 'p', t: 16 }; await wait(18);
-    await say(D.name + ': ' + nm + ' spada!'); return;
+    const st = mv.self ? sA : sD, who = mv.self ? A : D;   // self = ruch wzmacnia używającego
+    if ((ch < 0 && st[stat] <= -6) || (ch > 0 && st[stat] >= 6)) { await say('Nic się nie stało!'); return; }
+    st[stat] = Math.max(-6, Math.min(6, st[stat] + ch));
+    B.flash = { side: mv.self ? side : (side === 'p' ? 'e' : 'p'), t: 16 }; await wait(18);
+    await say(who.name + ': ' + nm + (ch > 0 ? ' rośnie!' : ' spada!')); return;
   }
   const e = eff(mv.type, SP[D.id].type);
   if (e === 0) { await say('To nie działa na ' + D.name + '...'); return; }
@@ -1273,12 +1274,12 @@ async function playerFainted() {
   await sayAll([G.name + ' nie ma już sprawnych Kulfonów!', G.name + ' w pośpiechu gubi ' + lost + ' KD...', '...i biegnie do miejsca, gdzie ostatnio leczył Kulfony!']);
   return 'lose';
 }
-async function throwBall() {
-  await say(G.name + ' rzuca KULFOKULĘ!'); Sound.sfx('ball');
+async function throwBall(id = 'kula') {
+  await say(G.name + ' rzuca ' + (ITEMS[id].acc || ITEMS[id].name) + '!'); Sound.sfx('ball');
   B.ball = 1; B.hideEnemy = true; await wait(30);
   const E = B.E;
   let p = ((3 * E.maxhp - 2 * E.hp) * SP[E.id].rate) / (3 * E.maxhp * 255);
-  p = Math.min(1, p * 1.4 + 0.05);
+  p = Math.min(1, p * 1.4 * (ITEMS[id].catch || 1) + 0.05);
   const caught = rnd() < p;
   const shakes = caught ? 3 : Math.min(2, Math.floor(rnd() * 3 * p + rnd() * 1.2));
   for (let i = 0; i < shakes; i++) { B.shake = 1; Sound.sfx('blip'); await wait(16); B.shake = 0; await wait(22); }
@@ -1394,11 +1395,11 @@ function drawTitle() {
   txt(GAME_NAME, 163, 23, '#303060', 'bold 52px "Courier New",monospace', 'center');
   txt(GAME_NAME, 160, 20, '#f8d040', 'bold 52px "Courier New",monospace', 'center');
   txt('WIELKA WYPRAWA', 160, 78, '#303060', 'bold 18px "Courier New",monospace', 'center');
-  if (frame % 150 === 0) titleMon = (titleMon + 1) % 12;
+  if (frame % 150 === 0) titleMon = (titleMon + 1) % Object.keys(SP).length;
   const id = DEX[titleMon] || 'iskrolis', s = SP[id];
   ctx.drawImage(sprite(s.tpl, s.pal), 112, 104, 96, 96);
   if (!stack.length && frame % 60 < 40) txt('Naciśnij START lub A', 160, 236, '#202020', FONT, 'center');
-  txt('wersja 0.2 – online', 160, 266, '#305030', 'bold 11px monospace', 'center');
+  txt('wersja 0.3 – nowe miasta', 160, 266, '#305030', 'bold 11px monospace', 'center');
 }
 let introShow = 'prof';
 function drawIntro() {
@@ -1655,5 +1656,6 @@ if (/[?&]debug\b/.test(location.search)) window.K = { get G() { return G; }, MAP
 Net.init();
 resize(); requestAnimationFrame(loop); main();
 </script>
+<script src="swiat2.js"></script>
 </body>
 </html>
