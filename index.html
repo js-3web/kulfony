@@ -41,7 +41,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#000;bor
 <div id="wrap">
   <canvas id="c"></canvas>
   <div id="chat"><div id="chatLog"></div><div id="chatRow"><input id="chatIn" maxlength="200" placeholder="Napisz na czacie… (Enter – wyślij)" autocomplete="off"><span>T – pisz, Esc – wróć do gry</span></div></div>
-  <div id="help">Strzałki/WASD – ruch • Z/Spacja – A • X/Esc – B (trzymaj B = bieg) • Enter – START (menu) • M – muzyka</div>
+  <div id="help">Strzałki/WASD – ruch • Z/Spacja – A • X/Esc – B (trzymaj B = bieg) • Enter – START (menu) • M – muzyka • L – MILUCH (Franek)</div>
   <div id="pad">
     <div class="dpad">
       <div></div><div class="btn" data-k="up">▲</div><div></div>
@@ -116,7 +116,7 @@ addEventListener('resize', resize);
 const keys = {}, pressed = new Set();
 const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left',
   ArrowRight: 'right', KeyD: 'right', KeyZ: 'a', Space: 'a', KeyX: 'b', Escape: 'b', Backspace: 'b',
-  Enter: 'start', KeyM: 'mute', KeyN: 'n', KeyU: 'u', KeyP: 'p', KeyG: 'g',
+  Enter: 'start', KeyM: 'mute', KeyN: 'n', KeyU: 'u', KeyP: 'p', KeyG: 'g', KeyL: 'l',
   Digit0: 'k0', Digit1: 'k1', Digit2: 'k2', Digit3: 'k3', Digit4: 'k4', Digit5: 'k5', Digit6: 'k6', Digit7: 'k7', Digit8: 'k8', Digit9: 'k9' };
 function press(k) {
   Sound.unlock();
@@ -448,6 +448,23 @@ const TPL = {
     '....kkk..kkk....',
     '................']
 };
+TPL.guinea = [   // świnka morska (bokiem, pyszczek w lewo)
+  '................',
+  '................',
+  '................',
+  '................',
+  '....kk...kk.....',
+  '...kcak.kbbk....',
+  '..kaaaakbbbbkk..',
+  '.kaaaaaabbbbbak.',
+  'kawkaaaaabbbaaak',
+  'kakkaaaaaaaaaaak',
+  'kcaaaaaaabbaaaak',
+  '.kaaaaabbbbbaak.',
+  '..kkdkkkkkkkdk..',
+  '...kk......kk...',
+  '................',
+  '................'];
 const OUT = '#282828';
 const sprCache = {};
 function sprite(tpl, pal, flip) {
@@ -522,6 +539,11 @@ function mkTile(ch, an) {
       break;
     case '&': { p(0, 0, 16, 16, '#d03010'); const o = an ? 3 : 0; p(2 + o, 3, 6, 2, '#f8a020'); p(8 - o, 9, 6, 2, '#f8d040'); p(1, 13, 4, 1, '#f86020'); break; }
     case 'Q': p(0, 0, 16, 16, '#f8f0f0'); p(1, 9, 14, 7, '#a06a38'); p(1, 9, 14, 2, '#c89050'); p(3, 1, 10, 8, '#404850'); p(4, 2, 8, 5, an ? '#60d0f0' : '#40b0e0'); p(5, 3, 3, 1, '#ffffff'); p(7, 7, 2, 2, '#404850'); break;
+    // --- Kulfonowa Liga i dom ---
+    case 'V': p(0, 0, 16, 16, '#b02030'); p(0, 0, 16, 1, '#f0c040'); p(0, 15, 16, 1, '#f0c040'); p(2, 2, 12, 12, '#c83040'); p(7, 6, 2, 4, '#f0c040'); p(6, 7, 4, 2, '#f0c040'); break;
+    case 'U': p(0, 0, 16, 16, '#9098b0'); p(3, 0, 10, 16, '#e0b040'); p(4, 0, 2, 16, '#f8e080'); p(11, 0, 2, 16, '#a07820'); p(2, 0, 12, 2, '#f8d060'); p(2, 14, 12, 2, '#a07820'); break;
+    case 'Z': p(0, 0, 16, 16, '#d8b080'); p(0, 3, 16, 9, '#303038'); p(1, 6, 14, 5, '#f8f8f8'); for (let x = 2; x < 15; x += 2) p(x, 6, 1, 5, '#a0a0a8');
+      for (const x of [2, 4, 8, 10, 12]) p(x, 6, 2, 3, '#202020'); p(2, 4, 3, 1, an ? '#f04040' : '#40f040'); p(12, 4, 2, 1, '#e0e0e0'); p(1, 12, 2, 4, '#404048'); p(13, 12, 2, 4, '#404048'); break;
     case ' ': p(0, 0, 16, 16, '#000'); break;
     default: p(0, 0, 16, 16, '#000');
   }
@@ -666,7 +688,7 @@ const PLAYER_PALS = [
   ['#f8c8a0', '#e0a020', '#3070e0', '#404040', '#302010'],
   ['#f8c8a0', '#e05050', '#30a050', '#304030', '#583818'],
   ['#f8c8a0', '#40a0a0', '#9050c0', '#403050', '#202020']];
-const SOLID = new Set(['T', 'R', 'H', 'S', '~', 'D', 'C', 'G', 'W', 'K', 'B', 'P', 'O', 'o', 'X', 'x', 'M', ' ', 'Y', '&', 'Q']);
+const SOLID = new Set(['T', 'R', 'H', 'S', '~', 'D', 'C', 'G', 'W', 'K', 'B', 'P', 'O', 'o', 'X', 'x', 'M', ' ', 'Y', '&', 'Q', 'U', 'Z']);
 const RARE = [];   // pula rzadkich Kulfonów na wydarzenie „deszcz rzadkich” (uzupełniana w paczkach świata)
 const MAPS = {
   kulfonowo: { name: 'KULFONOWO', music: 'town', tiles: [
@@ -775,7 +797,8 @@ function tileAt(m, x, y) { // poza mapą powielamy krawędź (żeby ścieżki �
   if (m.indoor && (x < 0 || y < 0 || x >= m.w || y >= m.h)) return ' ';
   y = Math.max(0, Math.min(m.h - 1, y)); x = Math.max(0, Math.min(m.w - 1, x)); return m.tiles[y][x];
 }
-function npcHidden(n) { return !!(n.flag && G && G.flags[n.flag]); }   // np. złapany rzadki Kulfon znika z mapy
+function npcHidden(n) { return !!(G && ((n.flag && G.flags[n.flag]) || (n.need && !G.flags[n.need]))); }   // flag: znika po…, need: pojawia się po…
+const TILE_ACT = { Q: () => boxMenu() };   // kafle, które coś robią po naciśnięciu A (komputer, keyboard…)   // np. złapany rzadki Kulfon znika z mapy
 function npcAt(mapId, x, y) { return MAPS[mapId].npcs.find(n => n.x === x && n.y === y && !npcHidden(n)); }
 function isSolid(mapId, x, y) { const m = MAPS[mapId]; if (x < 0 || y < 0 || x >= m.w || y >= m.h) return true; return SOLID.has(m.tiles[y][x]); }
 
@@ -943,8 +966,9 @@ function owUpdate() {
   if (notes.length) { const n = notes.shift(); script(() => runNote(n)); return; }
   if (take('start')) { script(startMenu); return; }
   if (take('a')) { script(interact); return; }
+  if (take('l') && miluchOn()) { script(miluchUse); return; }
   const d = keys.up ? 'up' : keys.down ? 'down' : keys.left ? 'left' : keys.right ? 'right' : null;
-  if (d) tryMove(d);
+  if (d) tryMove(d); else PET.holdDir = null;
 }
 function bump() { if (P.bumpT <= 0) { Sound.sfx('bump'); P.bumpT = 18; } }
 function tryMove(dir) {
@@ -958,6 +982,7 @@ function tryMove(dir) {
   const ch = m.tiles[ny][nx], door = m.doors[nx + ',' + ny];
   if (Spect.on && Spect.noclip) { P.moving = true; P.off = 0; P.mdir = dir; return; }   // tata: przez ściany
   if (door) { script(typeof door === 'function' ? door : () => warpTo(door)); return; }
+  if (petIsAt(nx, ny)) { if (PET.holdDir !== dir) { PET.holdDir = dir; PET.hold = 0; } if (++PET.hold < 10) return; }
   if (SOLID.has(ch) || npcAt(G.map, nx, ny)) { bump(); return; }
   P.moving = true; P.off = 0; P.mdir = dir;
 }
@@ -994,12 +1019,13 @@ async function interact() {
   if (other) { await playerMenu(other); return; }
   // przez ladę (Kulfocentrum, sklep) można rozmawiać z osobą stojącą za nią
   if (tileAt(m, tx, ty) === 'K' && npcAt(G.map, tx + dx, ty + dy)) { tx += dx; ty += dy; }
+  if (petIsAt(tx, ty)) { await petTalk(); return; }
   const npc = npcAt(G.map, tx, ty);
   if (npc) { if (!npc.mon) npc.dir = OPP[G.dir]; await talkNpc(npc); return; }
   const k = tx + ',' + ty;
   if (m.signs[k]) { await say(m.signs[k]); return; }
   if (m.chests && m.chests[k]) { await openChest(m, k); return; }
-  if (tileAt(m, tx, ty) === 'Q') { await boxMenu(); return; }
+  const act = TILE_ACT[tileAt(m, tx, ty)]; if (act) { await act(); return; }
   const door = m.doors[k];
   if (door) { if (typeof door === 'function') await door(); else await warpTo(door); }
 }
@@ -1171,9 +1197,12 @@ async function gym() {
 async function startMenu() {
   for (;;) {
     const online = !!Net.profile;
-    const opts = (online ? ['OBOWIĄZKI'] : []).concat(['KULFONY', 'KULFODEX', 'PLECAK', G.name, 'ZAPISZ', Sound.muted ? 'MUZYKA: NIE' : 'MUZYKA: TAK'], online ? ['WYLOGUJ'] : [], ['ZAMKNIJ']);
+    const pet = petOn(), cape = miluchOn();
+    const opts = (online ? ['OBOWIĄZKI'] : []).concat(pet ? [PETS[G.pet.id].name] : [], cape ? ['MILUCH'] : [], ['KULFONY', 'KULFODEX', 'PLECAK', G.name, 'ZAPISZ', Sound.muted ? 'MUZYKA: NIE' : 'MUZYKA: TAK'], online ? ['WYLOGUJ'] : [], ['ZAMKNIJ']);
     let c = await choose(opts, { x: 152, y: 4, w: 164, cancel: opts.length - 1, remember: 'start' });
     if (online) { if (c === 0) { await choresMenu(); continue; } c--; }
+    if (pet) { if (c === 0) { await petTalk(); continue; } c--; }
+    if (cape) { if (c === 0) { await miluchUse(); continue; } c--; }
     if (online && c === 6) { await logoutFlow(); return; }
     if (online && c === 7) c = 99;
     if (c === 0) { if (!G.party.length) { await say('Nie masz jeszcze Kulfonów.'); continue; } await partyField(); }
@@ -1217,6 +1246,13 @@ async function bagMenu(inBattle) {
       if (!B.wild) { await say('Nie wolno łapać Kulfonów innego trenera!'); continue; }
       return { t: 'ball', id };
     }
+    if (ITEMS[id].revive) {
+      const i = await partyScreen({ mode: 'item' }); if (i < 0) continue;
+      const m = G.party[i];
+      if (m.hp > 0) { await say(m.name + ' nie jest zemdlony. OŻYWIACZ działa tylko na zemdlone Kulfony.'); continue; }
+      if (inBattle) return { t: 'revive', i, id };
+      G.bag[id]--; m.hp = Math.floor(m.maxhp / 2); Sound.sfx('up'); await say(m.name + ' odzyskuje przytomność!'); continue;
+    }
     if (ITEMS[id].heal) {
       const i = await partyScreen({ mode: 'item' }); if (i < 0) continue;
       const m = G.party[i];
@@ -1233,7 +1269,7 @@ async function bagMenu(inBattle) {
 const stageMul = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
 const pre = side => side === 'e' ? (B.wild ? 'Dziki ' : 'Wrogi ') : '';
 async function startBattle(opt) {
-  Sound.play(opt.trainer ? (opt.trainer.leader ? 'leader' : 'battle') : 'battle');
+  Sound.play(opt.trainer ? (opt.trainer.music || (opt.trainer.leader ? 'leader' : 'battle')) : 'battle');
   for (let i = 0; i < 3; i++) { screenFlash = 1; await wait(5); screenFlash = 0; await wait(5); }
   await fade(1, 0.1);
   const enemy = opt.wild ? [opt.wild] : opt.trainer.team.map(([id, l]) => makeMon(id, l));
@@ -1258,7 +1294,7 @@ async function startBattle(opt) {
 }
 async function battleLoop() {
   if (B.wild) await say(B.intro || ('Dziki ' + B.E.name + (MAPS[G.map] && MAPS[G.map].cave ? ' wyłania się z ciemności!' : ' wyskoczył z trawy!')));
-  else { await say(B.trainer.name + ' chce walczyć!'); B.showTrainer = false; markSeen(B.E.id); await say(B.trainer.name + ' wysyła ' + B.E.name + '!'); }
+  else { await say(B.trainer.name + ' chce walczyć!'); B.showTrainer = false; markSeen(B.E.id); await say(B.trainer.name + ' wysyła ' + B.E.name + '!'); if (B.trainer.onSend) await B.trainer.onSend(B.E); }
   B.playerHidden = false; await say('Naprzód, ' + B.P.name + '!');
   for (;;) {
     const act = await battleMenu();
@@ -1272,6 +1308,9 @@ async function battleLoop() {
       G.bag[act.id]--; const m = G.party[act.i], h = Math.min(ITEMS[act.id].heal, m.maxhp - m.hp); m.hp += h; Sound.sfx('up');
       if (m === B.P) await waitUntil(() => Math.abs(m.dhp - m.hp) < 0.01);
       await say(m.name + ' odzyskuje ' + h + ' PŻ!');
+    } else if (act.t === 'revive') {
+      G.bag[act.id]--; const m = G.party[act.i]; m.hp = Math.floor(m.maxhp / 2); m.dhp = m.hp; Sound.sfx('up');
+      await say(m.name + ' odzyskuje przytomność!');
     } else if (act.t === 'switch') {
       await say('Wróć, ' + B.P.name + '!'); B.playerHidden = true; await wait(15);
       B.pi = act.i; B.P = G.party[act.i]; B.P.dhp = B.P.hp; B.st.p = { atk: 0, def: 0 }; B.pfo = 0;
@@ -1362,7 +1401,7 @@ async function enemyFainted() {
     B.ei++;
     if (B.ei < B.enemy.length) {
       B.E = B.enemy[B.ei]; B.E.dhp = B.E.hp; B.st.e = { atk: 0, def: 0 }; B.efo = 0; markSeen(B.E.id);
-      await say(B.trainer.name + ' wysyła ' + B.E.name + '!'); return null;
+      await say(B.trainer.name + ' wysyła ' + B.E.name + '!'); if (B.trainer.onSend) await B.trainer.onSend(B.E); return null;
     }
     Sound.play('victory'); B.showTrainer = true;
     await say('Pokonano: ' + B.trainer.name + '!'); await sayAll(B.trainer.lose);
@@ -1455,21 +1494,32 @@ function drawOW() {
     ctx.drawImage(tileImg(ch, an), Math.round(tx * T - camX), Math.round(ty * T - camY), T, T);
   }
   const ents = m.npcs.map(n => ({ n, y: n.y * T + (n.moving ? DIRS[n.dir][1] * n.off : 0) }));
+  if (petOn() && PET.map === G.map && !(PET.x === G.x && PET.y === G.y && !P.moving)) {
+    const k = P.moving ? P.off / T : 0;
+    const qx = (PET.x + (G.x - PET.x) * k) * T, qy = (PET.y + (G.y - PET.y) * k) * T;
+    ents.push({ pet: { id: G.pet.id, px: qx, py: qy, dir: P.moving ? (G.x > PET.x ? 'right' : G.x < PET.x ? 'left' : PET.dir) : PET.dir, moving: P.moving }, y: qy - 1 });
+  }
+  for (const o of Object.values(World.others)) if (o.map === G.map && o.pet && o.ppx !== undefined && (Math.abs(o.ppx - o.px) + Math.abs(o.ppy - o.py) > 4)) ents.push({ pet: { id: o.pet, px: o.ppx, py: o.ppy, dir: o.pdir, moving: true }, y: o.ppy - 1 });
   ents.push({ player: true, y: ppy });
   for (const o of Object.values(World.others)) if (o.map === G.map) ents.push({ o, y: o.py });
   ents.sort((a, b) => a.y - b.y);
   for (const e of ents) {
+    if (e.pet) { drawPet(e.pet.id, e.pet.px, e.pet.py, e.pet.dir, e.pet.moving, camX, camY); continue; }
     if (e.o) {
       const o = e.o, sx = Math.round(o.px - camX), sy = Math.round(o.py - camY);
       if (sx < -T || sx > W || sy < -T || sy > H) continue;
+      if (o.cape && o.dir !== 'up') drawCape(sx, sy - 4, o.dir);
       ctx.drawImage(humanSprite(o.dir || 'down', o.admin ? PAL.tata : (PLAYER_PALS[o.color] || PLAYER_PALS[0])), sx, sy - 4, T, T);
+      if (o.cape && o.dir === 'up') drawCape(sx, sy - 4, o.dir);
       nameTag(o.name, sx + T / 2, sy - 16 - ((o.x + o.y) % 2) * 13, o.admin);
       if (o.wave) { box(sx - 8, sy - 50, 48, 26); txt('HEJ!', sx + 16, sy - 44, '#d02020', 'bold 12px monospace', 'center'); }
     } else if (e.player) {
       const sx = Math.round(ppx - camX), sy = Math.round(ppy - camY);
       if (Spect.on && !World.visible) { if (!Spect.follow) { ctx.globalAlpha = 0.35; ctx.drawImage(humanSprite(G.dir, PAL.tata), sx, sy - 4, T, T); ctx.globalAlpha = 1; } continue; }
-      const bob = P.moving && (P.off >> 3) % 2 ? -2 : 0;
+      const bob = P.moving && (P.off >> 3) % 2 ? -2 : 0, cp = capeOn();
+      if (cp && G.dir !== 'up') drawCape(sx, sy - 4 + bob, G.dir);
       ctx.drawImage(humanSprite(G.dir, G.pal || PLAYER_PALS[G.color] || PLAYER_PALS[0]), sx, sy - 4 + bob, T, T);
+      if (cp && G.dir === 'up') drawCape(sx, sy - 4 + bob, G.dir);
       const under = m.tiles[G.y][G.x];
       if (!P.moving && ',;^'.includes(under)) ctx.drawImage(tileImg(under, an), 0, 10, 16, 6, sx, sy + 20, T, 12);
     } else {
@@ -1495,6 +1545,8 @@ function drawOW() {
   }
   const tags = [];
   if (Duty.total && Duty.done < Duty.total && !Spect.on) tags.push('OBOWIĄZKI ' + Duty.done + '/' + Duty.total);
+  if (petOn() && !petLeft() && !MAPS[G.map].indoor) tags.push(PETS[G.pet.id].name + ': PRZYTUL!');
+  if (miluchOn() && !miluchLeft()) tags.push('MILUCH: GOTOWY (L)');
   if (Events.on('xp2')) tags.push('2× PD'); if (Events.on('rzadkie')) tags.push('RZADKIE!');
   if (typeof Team !== 'undefined' && Team.partner && World.others[Team.partner]) tags.push('DRUŻYNA: ' + World.others[Team.partner].name);
   if (tags.length && !Spect.on) { ctx.font = 'bold 10px "Courier New",monospace'; const t = tags.join(' • '), w = ctx.measureText(t).width + 10; ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(W - w - 4, 4, w, 15); txt(t, W - 9, 6, '#f8d040', 'bold 10px "Courier New",monospace', 'right'); }
@@ -1554,6 +1606,7 @@ function drawEvo() {
   const s = SP[showB ? EV.b : EV.a];
   ctx.drawImage(sprite(s.tpl, s.pal), 88, 30, 144, 144);
 }
+const SCENES = {};   // dodatkowe ekrany z paczek świata (np. napisy końcowe)
 let titleMon = 0;
 function drawTitle() {
   ctx.fillStyle = '#a8d8f8'; ctx.fillRect(0, 0, W, H);
@@ -1566,7 +1619,7 @@ function drawTitle() {
   const id = DEX[titleMon] || 'iskrolis', s = SP[id];
   ctx.drawImage(sprite(s.tpl, s.pal), 112, 104, 96, 96);
   if (!stack.length && frame % 60 < 40) txt('Naciśnij START lub A', 160, 236, '#202020', FONT, 'center');
-  txt('wersja 0.7.1 – skrzynka', 160, 266, '#305030', 'bold 11px monospace', 'center');
+  txt('wersja 0.8 – Kulfonowa Liga', 160, 266, '#305030', 'bold 11px monospace', 'center');
 }
 let introShow = 'prof';
 function drawIntro() {
@@ -1583,6 +1636,7 @@ function draw() {
   else if (scene === 'battle' && B) drawBattle();
   else if (scene === 'evo') drawEvo();
   else if (scene === 'duo') Duo.draw();
+  else if (SCENES[scene]) SCENES[scene]();
   for (const w of stack) w.draw();
   if (screenFlash) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
   if (FADE > 0) { ctx.globalAlpha = FADE; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
@@ -1601,7 +1655,7 @@ function loop() {
   if (stack.length) stack[stack.length - 1].update();
   else if (scene === 'overworld' && !busy) owUpdate();
   if (G && scene !== 'title') G.time += 1 / 60;
-  World.tick();
+  World.tick(); petTrack();
   if (scene === 'duo') Duo.tick();
   draw();
   pressed.clear();
@@ -1653,6 +1707,99 @@ async function main() {
 }
 async function enterWorld() {
   await fade(1, 0.1); scene = 'overworld'; Sound.play(MAPS[G.map].music); showBanner(); await fade(0, 0.1);
+  petCheck(); miluchCheck();
+}
+// ---------- PUPIL: świnka morska CHRUMCIAS chodzi krok w krok za graczem ----------
+// Nie walczy. Na dworze można z nim pogadać (A albo menu START) i raz na 15 minut go przytulić.
+const PET_OWNERS = { TYMEK: 'chrumcias' };   // imię konta → pupil (tu tata może dopisać kolejnych)
+const PETS = { chrumcias: { name: 'CHRUMCIAS', tpl: 'guinea', pal: ['#c07838', '#f8f0e0', '#f8a0b0', '#402818'], cd: 15 * 60 * 1000, heal: 0.3 } };
+const PET = { map: null, x: 0, y: 0, dir: 'down', lmap: null, lx: 0, ly: 0, hold: 0, holdDir: null };
+function petOn() { return !!(G && G.pet && PETS[G.pet.id] && !Spect.on); }
+function petLeft() { return petOn() ? Math.max(0, G.pet.last + PETS[G.pet.id].cd - Date.now()) : 0; }
+function petCheck() {
+  if (!G || Spect.on || G.pet) return;
+  const owner = ((Net.profile && Net.profile.name) || G.name || '').toUpperCase(), id = PET_OWNERS[owner];
+  if (!id) return;
+  G.pet = { id, last: 0 }; save();
+  const nm = PETS[id].name;
+  notes.push({ lines: ['Coś małego i puszystego biegnie w twoją stronę...', nm + ': Pi, pi, piiii !!!!',
+    'To ' + nm + ' – świnka morska! Od dziś jest twoim pupilem i chodzi za tobą krok w krok.',
+    nm + ' nie walczy. Na dworze możesz z nim pogadać: odwróć się do niego i naciśnij A (albo wybierz go w menu START).',
+    'Raz na 15 minut możesz go PRZYTULIĆ – wtedy wszystkie twoje Kulfony odzyskują 30% sił!'] });
+}
+function petTrack() {   // co klatkę: pupil wchodzi na pole, z którego gracz właśnie zszedł
+  if (!petOn() || scene !== 'overworld') return;
+  if (PET.lmap !== G.map) { PET.map = G.map; PET.x = G.x; PET.y = G.y; PET.dir = G.dir; }
+  else if (PET.lx !== G.x || PET.ly !== G.y) {
+    if (Math.abs(PET.lx - G.x) + Math.abs(PET.ly - G.y) === 1) { PET.x = PET.lx; PET.y = PET.ly; PET.dir = G.x > PET.x ? 'right' : G.x < PET.x ? 'left' : G.y > PET.y ? 'down' : 'up'; }
+    else { PET.x = G.x; PET.y = G.y; }   // teleport / drzwi: wskakuje za gracza
+  }
+  PET.lmap = G.map; PET.lx = G.x; PET.ly = G.y;
+}
+function petIsAt(x, y) { return petOn() && PET.map === G.map && PET.x === x && PET.y === y && !(G.x === x && G.y === y); }
+// rysowanie pupila (swojego lub cudzego) w punkcie px,py (piksele świata)
+function drawPet(id, px, py, dir, moving, camX, camY) {
+  const p = PETS[id]; if (!p) return;
+  const sx = Math.round(px - camX), sy = Math.round(py - camY); if (sx < -T || sx > W || sy < -T || sy > H) return;
+  const hop = moving && (frame >> 3) % 2 ? -2 : 0;
+  ctx.drawImage(sprite(p.tpl, p.pal, dir === 'right'), sx + 3, sy + 2 + hop, 26, 26);
+}
+async function petTalk() {
+  const p = PETS[G.pet.id];
+  if (MAPS[G.map].indoor) { await say(p.name + ' rozgląda się nieśmiało... Pogadacie na dworze!'); return; }
+  await say(p.name + ': Pi, pi, piiii !!!!');
+  const left = petLeft();
+  const c = await choose(['PRZYTUL CHRUMASA', 'NIC'], { x: 120, y: 40, w: 196, cancel: 1, prompt: left ? p.name + ' odpoczywa. Przytulanie za ' + Math.ceil(left / 60000) + ' min.' : p.name + ' ma pełno energii!' });
+  if (c !== 0) return;
+  if (left) { await say(p.name + ' ziewa i zwija się w kłębek. Przytul go znowu za ' + Math.ceil(left / 60000) + ' min.'); return; }
+  if (!G.party.length) { await say(p.name + ' mruczy z radości. Ale nie masz jeszcze żadnych Kulfonów!'); return; }
+  if (G.party.every(m => m.hp >= m.maxhp)) { await say('Twoje Kulfony są w pełni sił. ' + p.name + ' i tak cieszy się z przytulasa! (Leczenie zostaje na później.)'); return; }
+  let woke = 0;
+  for (const m of G.party) { if (m.hp <= 0) woke++; m.hp = Math.min(m.maxhp, m.hp + Math.ceil(m.maxhp * p.heal)); }
+  G.pet.last = Date.now(); save();
+  Sound.play('heal'); await say('Przytulasz ' + p.name + 'A... Jest mięciutki i ciepły!'); Sound.play(MAPS[G.map].music);
+  await say('Wszystkie twoje Kulfony odzyskują 30% sił!' + (woke ? ' Nawet zemdlone się budzą (' + woke + ')!' : ''));
+  await say(p.name + ' musi teraz odpocząć. Następne przytulanie za 15 minut.');
+}
+// ---------- MILUCH: zielono-biała peleryna Franka (klawisz L) ----------
+// Zakłada ją, a wszystkie Kulfony odzyskują 30% sił. Peleryna łopocze 15 sekund. Odnowienie: 15 minut.
+const CAPE_OWNERS = { FRANEK: 1 };
+const CAPE = { until: 0, cd: 15 * 60 * 1000, heal: 0.3, show: 15000 };
+function miluchOn() { return !!(G && G.miluch && !Spect.on); }
+function miluchLeft() { return miluchOn() ? Math.max(0, G.miluch.last + CAPE.cd - Date.now()) : 0; }
+function capeOn() { return Date.now() < CAPE.until; }
+function miluchCheck() {
+  if (!G || Spect.on || G.miluch) return;
+  const owner = ((Net.profile && Net.profile.name) || G.name || '').toUpperCase();
+  if (!CAPE_OWNERS[owner]) return;
+  G.miluch = { last: 0 }; save();
+  notes.push({ lines: ['MAMA ANIA: Kochanie, uszyłam dla ciebie coś wyjątkowego!', 'To MILUCH – zielono-biała peleryna mistrza!',
+    'Naciśnij klawisz L (albo wybierz MILUCH w menu START), a MILUCH wyleczy wszystkie twoje Kulfony o 30%!',
+    'Potem peleryna musi odpocząć 15 minut.'] });
+}
+async function miluchUse() {
+  const left = miluchLeft();
+  if (left) { await say('MILUCH jeszcze odpoczywa. Znowu zadziała za ' + Math.ceil(left / 60000) + ' min.'); return; }
+  if (!G.party.length) { await say('Nie masz jeszcze Kulfonów do leczenia.'); return; }
+  if (G.party.every(m => m.hp >= m.maxhp)) { await say('Twoje Kulfony są w pełni sił. MILUCH poczeka na lepszą okazję.'); return; }
+  let woke = 0;
+  for (const m of G.party) { if (m.hp <= 0) woke++; m.hp = Math.min(m.maxhp, m.hp + Math.ceil(m.maxhp * CAPE.heal)); }
+  G.miluch.last = Date.now(); CAPE.until = Date.now() + CAPE.show; save();
+  Sound.play('heal'); await say(G.name + ' zakłada MILUCHA! Zielono-biała peleryna łopocze na wietrze...'); Sound.play(MAPS[G.map].music);
+  await say('Wszystkie twoje Kulfony odzyskują 30% sił!' + (woke ? ' Nawet zemdlone się budzą (' + woke + ')!' : ''));
+  await say('MILUCH musi teraz odpocząć. Następnym razem za 15 minut.');
+}
+// peleryna rysowana przy postaci: pasy zielone i białe falujące na wietrze
+function drawCape(sx, sy, dir) {
+  const side = dir === 'left' || dir === 'right', n = 6, w = side ? 18 : 26, x0 = sx + (side ? 7 : 3), y0 = sy + 8, len = dir === 'up' ? 21 : 24;
+  const back = dir === 'left' ? 16 : dir === 'right' ? -16 : 0, wind = side ? 0 : 3;
+  for (let i = 0; i < n; i++) {
+    const a = x0 + i * w / n, b = a + w / n + 0.6, f = k => Math.sin(frame * 0.28 + i * 0.9 + k) * 3.5;
+    ctx.fillStyle = i % 2 ? '#f8f8f8' : '#30a848';
+    ctx.beginPath(); ctx.moveTo(a, y0); ctx.lineTo(b, y0);
+    ctx.lineTo(b + back + wind + f(1.2), y0 + len + f(2)); ctx.lineTo(a + back + wind + f(0), y0 + len + f(2.5)); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = '#1e6a30'; ctx.fillRect(x0, y0, w, 2);   // kołnierz
 }
 // ---------- 11. ONLINE: logowanie, obowiązki, nagrody ----------
 async function onlineStart() {
@@ -1880,8 +2027,12 @@ const World = {
   onPos(p) {
     if (!p || !p.uid || p.uid === Net.uid()) return;
     const o = this.others[p.uid] || (this.others[p.uid] = { px: p.x * T, py: p.y * T });
-    const jump = o.map !== p.map; Object.assign(o, p); o.seen = Date.now();
+    const jump = o.map !== p.map, ox = o.x, oy = o.y; Object.assign(o, p); o.seen = Date.now();
     if (jump) { o.px = p.x * T; o.py = p.y * T; }
+    if (p.pet) {   // pupil innego gracza: wchodzi na pole, z którego tamten zszedł
+      if (jump || o.petX === undefined || Math.abs(ox - p.x) + Math.abs(oy - p.y) !== 1) { o.petX = p.x; o.petY = p.y; o.ppx = p.x * T; o.ppy = p.y * T; }
+      else { o.petX = ox; o.petY = oy; o.pdir = p.x > ox ? 'right' : p.x < ox ? 'left' : o.pdir || 'left'; }
+    }
   },
   onEmote(p) {
     const o = this.others[p.uid]; if (o) o.wave = 150;
@@ -1899,14 +2050,17 @@ const World = {
       const tx = o.x * T, ty = o.y * T;
       if (Math.abs(tx - o.px) > T * 3 || Math.abs(ty - o.py) > T * 3) { o.px = tx; o.py = ty; }
       o.px += Math.sign(tx - o.px) * Math.min(3, Math.abs(tx - o.px)); o.py += Math.sign(ty - o.py) * Math.min(3, Math.abs(ty - o.py));
+      if (o.pet && o.petX !== undefined) { const qx = o.petX * T, qy = o.petY * T;
+        if (Math.abs(qx - o.ppx) > T * 3 || Math.abs(qy - o.ppy) > T * 3) { o.ppx = qx; o.ppy = qy; }
+        o.ppx += Math.sign(qx - o.ppx) * Math.min(3, Math.abs(qx - o.ppx)); o.ppy += Math.sign(qy - o.ppy) * Math.min(3, Math.abs(qy - o.ppy)); }
       if (o.wave) o.wave--;
       if (now - o.seen > 15000) { delete this.others[k]; if (typeof Team !== 'undefined') Team.lost(k); }   // brak sygnału = gracz wyszedł
     }
     if (!this.visible || !G || !this.joined) return;
-    const st = this.status(), key = [G.map, G.x, G.y, G.dir, st].join('|');
+    const st = this.status(), key = [G.map, G.x, G.y, G.dir, st, capeOn()].join('|');
     if (key !== this.last || now - this.lastT > 4000) {
       this.last = key; this.lastT = now;
-      Net.sendPos({ uid: Net.uid(), name: G.name, admin: Net.isAdmin(), color: G.color, map: G.map, x: G.x, y: G.y, dir: G.dir, status: st });
+      Net.sendPos({ uid: Net.uid(), name: G.name, admin: Net.isAdmin(), color: G.color, map: G.map, x: G.x, y: G.y, dir: G.dir, status: st, pet: G.pet && !Spect.on ? G.pet.id : null, cape: capeOn() });
     }
   },
   at(map, x, y) { return Object.values(this.others).find(o => o.map === map && o.x === x && o.y === y); }
@@ -2136,6 +2290,7 @@ resize(); requestAnimationFrame(loop); main();
 <script src="swiat3.js"></script>
 <script src="swiat4.js"></script>
 <script src="swiat5.js"></script>
+<script src="swiat6.js"></script>
 <script src="duo.js"></script>
 </body>
 </html>

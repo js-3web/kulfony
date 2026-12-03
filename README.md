@@ -14,6 +14,7 @@ Gra w stylu klasycznych RPG z Game Boya dla Franka i Tymka. Punkty za prawdziwe 
 | `swiat3.js` | paczka świata nr 3: wnętrza domów, Kulfocentra, sale liderów, Jaskinia Echa, Stara Elektrownia, 7 Kulfonów |
 | `swiat4.js` | paczka świata nr 4: Mroźna Przełęcz, Szronowo, Mglisty Las, Mglisko, Wieża Duchów, typy LODOWY i DUCH, 13 Kulfonów |
 | `swiat5.js` | paczka świata nr 5: Wulkaniczne Zbocze, Żarowo, Wnętrze Wulkanu, Dzika Puszcza, Zielonogaj, Podniebny Szlak, Orłowo, 14 Kulfonów |
+| `swiat6.js` | paczka świata nr 6 (finał): Droga Zwycięstwa, Kulfonowa Liga (Elitarna Czwórka + mistrz USZATEK z mega-KULFONIDASEM), napisy końcowe, Dolina Mistrzów, Grota Pradawnych, 41 Kulfonów (razem 100), keyboard w domu, PANI PRZYPOMINAJKA |
 | `duo.js` | drużyna braci i walki 2 na 2 przez internet |
 | `config.js` | adres bazy i klucz publiczny (publiczny z założenia – zabezpieczenia są w bazie) |
 | `supabase.js` | biblioteka supabase-js 2.119.2 (kopia lokalna, bez zależności od zewnętrznych serwerów) |
@@ -37,3 +38,14 @@ trawa i jaskinie wypuszczają DWA dzikie Kulfony naraz. Każdy steruje swoim Kul
 ## Tryb boga taty (klawisz G w świecie)
 TELEPORT (do mapy albo do syna) • PRZEZ ŚCIANY • DLA SYNA: przywołaj do mnie, ulecz drużynę, ześlij dzikiego Kulfona
 (dowolny gatunek i poziom), ześlij walkę z tatą, daj Superkule • WYDARZENIA: 2× doświadczenie lub deszcz rzadkich Kulfonów na 30 minut.
+
+## Finał i dodatki (wersja 0.8)
+- **Brama Ligi** w Orłowie otwiera się po 8 odznakach (porozmawiaj ze STRAŻNIKIEM).
+- **Kulfonowa Liga**: 4 walki z Elitarną Czwórką i walka z mistrzem USZATKIEM, bez leczenia po drodze. Przegrana = start od pierwszego pokoju. KULFONIDAS mistrza megaewoluuje w walce. Po wygranej: Sala Sław, napisy końcowe, scena w domu z mamą i tatą, wiadomość na czacie.
+- **Po zakończeniu**: Dolina Mistrzów i Grota Pradawnych (legendy GAJOWIEC, TSUNAMOR i dziki KULFONIDAS #100), rewanż w Lidze z silniejszymi drużynami (+8 poziomów).
+- **Kulfodex 100/100**: asystentka w laboratorium daje nagrody aż do 100, a przy 30 złapanych – dwa startery, których gracz nie wybrał.
+- **PANI PRZYPOMINAJKA** w każdym Kulfocentrum (za ladą po prawej) uczy zapomnianych i nowych ruchów.
+- **Keyboard** w domu: podejdź i naciśnij A, graj klawiszami 1–0, strzałki góra/dół zmieniają melodię (gama, „Wlazł kotek”, „Oda do radości”).
+- **CHRUMCIAS** (pupil Tymka): chodzi krok w krok, nie walczy. Na dworze: odwróć się do niego i naciśnij A albo START → CHRUMCIAS → „PRZYTUL CHRUMASA” (30% PŻ dla wszystkich, co 15 min). Komu przysługuje: `PET_OWNERS` w `index.html`.
+- **MILUCH** (peleryna Franka): klawisz L albo START → MILUCH (30% PŻ dla wszystkich, co 15 min; peleryna łopocze 15 s). Komu przysługuje: `CAPE_OWNERS` w `index.html`.
+- Nowe przedmioty w sklepie: HIPERMIKSTURA (od 6 odznak), ULTRAKULA (od 6), OŻYWIACZ (od 7).
