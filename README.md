@@ -19,3 +19,9 @@ Gra w stylu klasycznych RPG z Game Boya dla Franka i Tymka. Punkty za prawdziwe 
 1. Chłopiec loguje się w grze → START → OBOWIĄZKI → zgłasza wykonane zadanie (punkty szare).
 2. Tata loguje się jako TATA → panel → „Zaliczone”.
 3. W grze od razu pojawia się bonus. Przy ≥80% punktów w tygodniu – duża nagroda i 5 minut telefonu.
+
+## Gra wspólna (od wersji 0.4)
+- Bracia widzą się na mapie (podpis nad głową), mogą do siebie pomachać, dać przedmiot lub Kulfona (podejdź i naciśnij A).
+- Czat pod ekranem gry: klawisz **T** – pisz, **Enter** – wyślij, **Esc** – wróć do gry.
+- Tata: panel → „Wejdź do świata (niewidzialny)”. Klawisze: **1/2** – patrz oczami syna, **0** – swobodny lot, **N** – następna mapa, **U** – ujawnij/ukryj się, **T** – czat, **P** – powrót do panelu.
+- Gdy tata jest widoczny, synowie mogą podejść i wyzwać go do walki z SUPERKULFONAMI (przegrana nic nie kosztuje).

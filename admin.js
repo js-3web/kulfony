@@ -39,10 +39,13 @@ const Admin = {
     try {
       [pending, week, rewards, hist, this.saves] = await Promise.all([Net.pending(), Net.weekSummary(), Net.rewards(), Net.history(7), Net.allSaves()]);
     } catch (e) { this.toast('Brak połączenia: ' + (e.message || e)); return; }
+    let chat = [];
+    try { chat = await Net.chatLoad(15); if (!this.allNames) { this.allNames = {}; (await Net.profilesAll()).forEach(p => this.allNames[p.id] = p.name); } } catch (e) {}
     const head = this.el('header', {}, this.el('h1', {}, 'PANEL TATY · KULFONY'),
-      this.el('div', {}, this.btn('Odśwież', '', () => this.render()), this.btn('Wyloguj', 'ghost', async () => { await Net.logout(); location.reload(); })));
+      this.el('div', {}, this.btn('Wejdź do świata (niewidzialny)', 'ok', () => this.enterWorld()), this.btn('Odśwież', '', () => this.render()),
+        this.btn('Wyloguj', 'ghost', async () => { await Net.logout(); location.reload(); })));
     const main = this.el('main', {},
-      this.cardPending(pending), this.cardWeek(week), this.cardRewards(rewards), this.cardSend(), this.cardPlayers(), this.cardHistory(hist));
+      this.cardPending(pending), this.cardWeek(week), this.cardRewards(rewards), this.cardSend(), this.cardChat(chat), this.cardPlayers(), this.cardHistory(hist));
     [...this.root.querySelectorAll('header, main')].forEach(n => n.remove());
     this.root.append(head, main);
   },
@@ -121,6 +124,28 @@ const Admin = {
     c.append(this.el('p', { className: 'muted' }, 'Prezenty dochodzą od razu, jeśli gracz jest w grze – albo przy następnym wejściu.'));
     return c;
   },
+  cardChat(list) {
+    const c = this.el('section', {}, this.el('h2', {}, 'Czat ogólny'));
+    if (!list.length) c.append(this.el('p', { className: 'muted' }, 'Na czacie jeszcze cisza.'));
+    for (const m of list) {
+      const t = new Date(m.created_at).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw' });
+      c.append(this.el('div', { className: 'row' }, this.el('span', { className: 'muted' }, t), this.el('b', {}, (this.allNames || {})[m.author] || '?'),
+        this.el('span', { className: 'grow' }, m.text), this.btn('Usuń', 'no', async () => { await Net.chatDelete(m.id); this.render(); })));
+    }
+    const inp = this.el('input', { placeholder: 'Napisz jako TATA JAREK (to cię ujawni!)', maxLength: 200, className: 'grow' });
+    c.append(this.el('div', { className: 'row' }, inp, this.btn('Wyślij', '', async () => {
+      if (!inp.value.trim()) return; await Net.chatSend(inp.value.trim()); inp.value = ''; this.render(); })));
+    return c;
+  },
+  enterWorld() {
+    this.root.style.display = 'none';
+    document.getElementById('wrap').style.display = 'flex';
+    resize(); Spect.start();
+  },
+  back() {
+    document.getElementById('wrap').style.display = 'none';
+    this.root.style.display = 'block'; this.render();
+  },
   cardPlayers() {
     const c = this.el('section', {}, this.el('h2', {}, 'Podgląd graczy'));
     for (const p of this.players) {
@@ -135,7 +160,7 @@ const Admin = {
         this.el('span', {}, 'czas: ' + Math.floor(t / 3600) + ' h ' + Math.floor(t / 60) % 60 + ' min'),
         this.el('span', { className: 'grow muted' }, 'drużyna: ' + team)));
     }
-    c.append(this.el('p', { className: 'muted' }, 'Tryb niewidzialnego podglądu na żywo przyjdzie w etapie 3 (gra wspólna).'));
+    c.append(this.el('p', { className: 'muted' }, 'Podgląd na żywo: „Wejdź do świata (niewidzialny)” u góry. W świecie: klawisze 1/2 – patrz oczami syna, U – ujawnij się, P – powrót tutaj.'));
     return c;
   },
   cardHistory(list) {

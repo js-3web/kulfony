@@ -232,3 +232,19 @@ create table public.save_backups (
   data jsonb not null, reason text not null, created_at timestamptz not null default now());
 alter table public.save_backups enable row level security;
 create policy backups_admin on public.save_backups for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- 13. GRA WSPÓLNA: prywatny kanał „kulfony:swiat” tylko dla kont gry
+create policy kulfony_swiat_odbior on realtime.messages for select to authenticated
+  using ((select realtime.topic()) = 'kulfony:swiat' and realtime.messages.extension in ('broadcast', 'presence')
+         and exists (select 1 from public.profiles p where p.id = (select auth.uid())));
+create policy kulfony_swiat_nadawanie on realtime.messages for insert to authenticated
+  with check ((select realtime.topic()) = 'kulfony:swiat' and realtime.messages.extension in ('broadcast', 'presence')
+              and exists (select 1 from public.profiles p where p.id = (select auth.uid())));
+-- bracia: przedmioty 1–5 szt. (bez pieniędzy) i Kulfony, tylko drugiemu graczowi
+create policy gifts_brat on public.gifts for insert to authenticated
+  with check (created_by = (select auth.uid()) and target <> (select auth.uid())
+    and exists (select 1 from public.profiles p where p.id = target and p.role = 'gracz')
+    and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'gracz')
+    and ((kind = 'przedmiot' and payload->>'id' in ('kula','mikstura','superkula','supermikstura') and (payload->>'n')::int between 1 and 5)
+         or (kind = 'kulfon' and payload ? 'mon')));
+create policy gifts_wyslane on public.gifts for select to authenticated using (created_by = (select auth.uid()));

@@ -80,6 +80,38 @@ const Net = {
       .subscribe();
   },
 
+  // ---- świat wspólny: pozycje graczy na żywo (kanał prywatny, chroniony regułami w bazie) ----
+  world: null,
+  async joinWorld(h) {
+    try { await this.sb.realtime.setAuth(); } catch (e) {}
+    const ch = this.sb.channel('kulfony:swiat', { config: { private: true, broadcast: { self: false }, presence: { key: this.uid() } } });
+    ch.on('broadcast', { event: 'pos' }, m => h.pos(m.payload))
+      .on('broadcast', { event: 'emote' }, m => h.emote(m.payload))
+      .on('presence', { event: 'join' }, m => h.join(m.key))
+      .on('presence', { event: 'leave' }, m => h.leave(m.key));
+    this.world = ch;
+    return new Promise(res => {
+      const t = setTimeout(() => res(false), 15000);
+      ch.subscribe(st => { if (st === 'SUBSCRIBED') { clearTimeout(t); res(true); } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') { clearTimeout(t); res(false); } });
+    });
+  },
+  // „obecność” = jestem widoczny dla innych; tata w trybie niewidzialnym jej nie ogłasza
+  async showMe(info) { if (this.world) await this.world.track(info); },
+  async hideMe() { if (this.world) await this.world.untrack(); },
+  sendPos(p) { if (this.world) this.world.send({ type: 'broadcast', event: 'pos', payload: p }); },
+  sendEmote(p) { if (this.world) this.world.send({ type: 'broadcast', event: 'emote', payload: p }); },
+
+  // ---- czat ----
+  async profilesAll() { return this.must(await this.sb.from('profiles').select('id, name, role')); },
+  async chatLoad(n = 40) { return this.must(await this.sb.from('chat').select('id, author, text, created_at').order('created_at', { ascending: false }).limit(n)).reverse(); },
+  async chatSend(text) { this.must(await this.sb.from('chat').insert({ author: this.uid(), text })); },
+  async chatDelete(id) { this.must(await this.sb.from('chat').delete().eq('id', id)); },
+  listenChat(cb) {
+    this.sb.channel('czat').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat' }, p => cb(p.new)).subscribe();
+  },
+  // prezent dla brata (baza pilnuje: tylko drugi gracz, 1–5 sztuk, bez pieniędzy)
+  async giveTo(target, kind, payload) { this.must(await this.sb.from('gifts').insert({ target, kind, payload, created_by: this.uid() })); },
+
   // ---- panel rodzica ----
   async players() { return this.must(await this.sb.from('profiles').select('id, name').eq('role', 'gracz').order('name')); },
   async pending() {
