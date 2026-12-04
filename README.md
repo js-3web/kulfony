@@ -15,6 +15,7 @@ Gra w stylu klasycznych RPG z Game Boya dla Franka i Tymka. Punkty za prawdziwe 
 | `swiat4.js` | paczka świata nr 4: Mroźna Przełęcz, Szronowo, Mglisty Las, Mglisko, Wieża Duchów, typy LODOWY i DUCH, 13 Kulfonów |
 | `swiat5.js` | paczka świata nr 5: Wulkaniczne Zbocze, Żarowo, Wnętrze Wulkanu, Dzika Puszcza, Zielonogaj, Podniebny Szlak, Orłowo, 14 Kulfonów |
 | `swiat6.js` | paczka świata nr 6 (finał): Droga Zwycięstwa, Kulfonowa Liga (Elitarna Czwórka + mistrz USZATEK z mega-KULFONIDASEM), napisy końcowe, Dolina Mistrzów, Grota Pradawnych, 41 Kulfonów (razem 100), keyboard w domu, PANI PRZYPOMINAJKA |
+| `swiat7.js` | paczka świata nr 7: Droga do Radzyniowa, Radzyniowo (dom babci Danusi, warsztat wujka Jacka), ukryte przejście, Podziemia, Legowisko Pysiulca (legenda #101) |
 | `duo.js` | drużyna braci i walki 2 na 2 przez internet |
 | `config.js` | adres bazy i klucz publiczny (publiczny z założenia – zabezpieczenia są w bazie) |
 | `supabase.js` | biblioteka supabase-js 2.119.2 (kopia lokalna, bez zależności od zewnętrznych serwerów) |
@@ -49,3 +50,10 @@ TELEPORT (do mapy albo do syna) • PRZEZ ŚCIANY • DLA SYNA: przywołaj do mn
 - **CHRUMCIAS** (pupil Tymka): chodzi krok w krok, nie walczy. Na dworze: odwróć się do niego i naciśnij A albo START → CHRUMCIAS → „PRZYTUL CHRUMASA” (30% PŻ dla wszystkich, co 15 min). Komu przysługuje: `PET_OWNERS` w `index.html`.
 - **MILUCH** (peleryna Franka): klawisz L albo START → MILUCH (30% PŻ dla wszystkich, co 15 min; peleryna łopocze 15 s). Komu przysługuje: `CAPE_OWNERS` w `index.html`.
 - Nowe przedmioty w sklepie: HIPERMIKSTURA (od 6 odznak), ULTRAKULA (od 6), OŻYWIACZ (od 7).
+
+## Wersja 0.9 – Radzyniowo i mapa świata
+- **MAPA** w menu START: cały świat (układ liczony automatycznie z połączeń map), czerwona kropka = gracz, niebieska = brat. A – przybliżenie, B – zamknij. Z budynków i jaskiń pokazuje wejście na zewnątrz.
+- **Radzyniowo** – na wschód od Kulfonowa (drogą w prawo). **Babcia Danusia** leczy Kulfony pierogami i zapamiętuje to miejsce jako punkt powrotu; przy pierwszej wizycie daje prezent.
+- **Warsztat wujka Jacka** (za domem babci): ukryte przejście. Podpowiedź: „w kącie, gdzie zawsze wieje” – szafa w prawym górnym rogu. Odsuń ją (A na szafie) → schody → Podziemia (dzikie Kulfony 30–38) → Legowisko.
+- **PYSIULEC** (#101, Lv 50): stary pies, który po pierwszej rundzie walki megaewoluuje w **WILKOŁAKA-PYSIOŁAKA**. Po złapaniu (i po każdej walce) wraca do postaci psa; w drużynie gracza też megaewoluuje w walce. To samo dotyczy KULFONIDASA złapanego przez gracza.
+- Kulfodex liczy teraz 101 Kulfonów.

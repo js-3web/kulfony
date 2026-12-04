@@ -722,7 +722,7 @@ async function credits() {
     { t: 'MISTRZ KULFONOWEJ LIGI', c: A }, { me: 1 }, { t: G.name, big: true, c: Y }, { t: '' },
     { t: 'DRUŻYNA MISTRZA', c: A }];
   for (const m of G.party) CR.lines.push({ mon: m.id }, { t: m.name + '  Lv' + m.lvl }, { t: '' });
-  CR.lines.push({ t: '' }, { t: 'Odznaki: ' + G.badges.length + '   Złapane Kulfony: ' + Object.keys(G.caught).length + '/100' }, { t: 'Czas gry: ' + hh + ' godz. ' + mm + ' min.' }, { t: '' }, { t: '' },
+  CR.lines.push({ t: '' }, { t: 'Odznaki: ' + G.badges.length + '   Złapane Kulfony: ' + Object.keys(G.caught).filter(id => SP[id] && SP[id].n > 0).length + '/' + DEX.length }, { t: 'Czas gry: ' + hh + ' godz. ' + mm + ' min.' }, { t: '' }, { t: '' },
     { t: 'POMYSŁ I OPIEKA NAD GRĄ', c: A }, { t: 'TATA JAREK' }, { t: '' },
     { t: 'NAJLEPSZA MAMA NA ŚWIECIE', c: A }, { t: 'MAMA ANIA' }, { t: '' },
     { t: 'TESTERZY I MISTRZOWIE', c: A }, { t: 'FRANEK' }, { t: 'TYMEK' }, { t: '' },
@@ -900,7 +900,7 @@ const REW = [[5, 'superkula', 3], [10, 'supermikstura', 3], [15, 'superkula', 5]
 const asyst = MAPS.lab.npcs.find(n => n.id === 'asystentka');
 if (asyst) asyst.talk = async () => {
   const n = Object.keys(G.caught).filter(id => SP[id] && SP[id].n > 0).length;
-  await say('ASYSTENTKA KASIA: Profesor prosił, żebym sprawdzała twój KULFODEX. Złapane: ' + n + '/100.');
+  await say('ASYSTENTKA KASIA: Profesor prosił, żebym sprawdzała twój KULFODEX. Złapane: ' + n + '/' + DEX.length + '.');
   let got = false;
   for (const [need, item, cnt] of REW) {
     const f = 'dex_' + need;
@@ -915,7 +915,7 @@ if (asyst) asyst.talk = async () => {
       Sound.sfx('up'); await say('Dołącza do ciebie ' + m.name + '!' + (G.party.includes(m) ? '' : ' (trafia do SKRZYNKI)'));
     }
   }
-  if (n >= 100 && !G.flags.dex_komplet) { G.flags.dex_komplet = 1; await sayAll(['ASYSTENTKA KASIA: STO! KULFODEX JEST KOMPLETNY!', 'Profesor GAŁĄZKA płacze ze szczęścia. Jesteś najlepszym badaczem Kulfonów na świecie!']); }
+  if (n >= DEX.length && !G.flags.dex_komplet) { G.flags.dex_komplet = 1; await sayAll(['ASYSTENTKA KASIA: STO! KULFODEX JEST KOMPLETNY!', 'Profesor GAŁĄZKA płacze ze szczęścia. Jesteś najlepszym badaczem Kulfonów na świecie!']); }
   const next = REW.find(([need]) => n < need), nextS = n < 30 && !G.flags.dex_startery;
   if (nextS && (!next || 30 < next[0])) await say('Przy 30 złapanych Kulfonach profesor ma dla ciebie niespodziankę!');
   else if (next) await say((got ? 'Następna' : 'Najbliższa') + ' nagroda przy ' + next[0] + ' złapanych Kulfonach. Powodzenia!');
