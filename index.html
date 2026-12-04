@@ -1140,7 +1140,7 @@ async function kulfocentrum(hx, hy) {
     if (c === 0) {
       if (!G.party.length) { await say('Nie masz jeszcze żadnego Kulfona!'); continue; }
       await say('Proszę chwilę zaczekać...'); healAll(); Sound.play('heal'); await wait(110); Sound.play(MAPS[G.map].music);
-      G.heal = { map: G.map, x: hx, y: hy }; save();
+      G.heal = { map: G.map, x: G.x, y: G.y }; save();   // miejsce przed pielęgniarką (dawniej: współrzędne sprzed drzwi – błąd)
       await say('Twoje Kulfony są w pełni sił! Zapraszamy ponownie!');
     } else if (c === 1) await shop();
     else { await say('Powodzenia, trenerze!'); return; }
@@ -1286,7 +1286,7 @@ async function startBattle(opt) {
   await fade(1, 0.1);
   scene = 'overworld'; B = null; Sound.play(MAPS[G.map].music);
   const friendly = opt.trainer && opt.trainer.friendly;
-  if (result === 'lose') { if (!friendly) { G.map = G.heal.map; G.x = G.heal.x; G.y = G.heal.y; G.dir = 'down'; } healAll(); }
+  if (result === 'lose') { if (!friendly) { checkPositions(); G.map = G.heal.map; G.x = G.heal.x; G.y = G.heal.y; G.dir = 'down'; } healAll(); }
   save();
   await fade(0, 0.1);
   if (result === 'lose') await say('Twoje Kulfony odpoczęły i są w pełni sił.');
@@ -1520,7 +1520,7 @@ function drawOW() {
       if (cp && G.dir !== 'up') drawCape(sx, sy - 4 + bob, G.dir);
       ctx.drawImage(humanSprite(G.dir, G.pal || PLAYER_PALS[G.color] || PLAYER_PALS[0]), sx, sy - 4 + bob, T, T);
       if (cp && G.dir === 'up') drawCape(sx, sy - 4 + bob, G.dir);
-      const under = m.tiles[G.y][G.x];
+      const under = (m.tiles[G.y] || '')[G.x] || ' ';
       if (!P.moving && ',;^'.includes(under)) ctx.drawImage(tileImg(under, an), 0, 10, 16, 6, sx, sy + 20, T, 12);
     } else {
       const n = e.n, sx = Math.round(n.x * T + (n.moving ? DIRS[n.dir][0] * n.off : 0) - camX), sy = Math.round(e.y - camY);
@@ -1619,7 +1619,7 @@ function drawTitle() {
   const id = DEX[titleMon] || 'iskrolis', s = SP[id];
   ctx.drawImage(sprite(s.tpl, s.pal), 112, 104, 96, 96);
   if (!stack.length && frame % 60 < 40) txt('Naciśnij START lub A', 160, 236, '#202020', FONT, 'center');
-  txt('wersja 0.8 – Kulfonowa Liga', 160, 266, '#305030', 'bold 11px monospace', 'center');
+  txt('wersja ' + VERSION + ' – Kulfonowa Liga', 160, 266, '#305030', 'bold 11px monospace', 'center');
 }
 let introShow = 'prof';
 function drawIntro() {
@@ -1641,6 +1641,16 @@ function draw() {
   if (screenFlash) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
   if (FADE > 0) { ctx.globalAlpha = FADE; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
 }
+const VERSION = '0.8.1';
+const reported = new Set();
+function reportErr(e) {   // każdy błąd raz: do konsoli i do bazy (client_errors)
+  const msg = (e && (e.stack || e.message)) || String(e), key = msg.slice(0, 200);
+  if (reported.has(key)) return; reported.add(key);
+  console.error('BŁĄD GRY:', msg);
+  try { if (typeof Net !== 'undefined' && Net.reportError) Net.reportError((G ? '[' + G.map + ' ' + G.x + ',' + G.y + '] ' : '') + msg, VERSION); } catch (x) {}
+}
+window.addEventListener('error', ev => reportErr(ev.error || ev.message));
+window.addEventListener('unhandledrejection', ev => reportErr(ev.reason));
 function loop() {
   frame++;
   if (scene === 'battle' && B) {
@@ -1652,12 +1662,14 @@ function loop() {
     if (B.playerFaint && B.pfo < 96) B.pfo += 6;
     if (B.flash && --B.flash.t <= 0) B.flash = null;
   }
-  if (stack.length) stack[stack.length - 1].update();
-  else if (scene === 'overworld' && !busy) owUpdate();
+  try {
+    if (stack.length) stack[stack.length - 1].update();
+    else if (scene === 'overworld' && !busy) owUpdate();
+  } catch (e) { reportErr(e); }
   if (G && scene !== 'title') G.time += 1 / 60;
   World.tick(); petTrack();
   if (scene === 'duo') Duo.tick();
-  draw();
+  try { draw(); } catch (e) { reportErr(e); }
   pressed.clear();
   requestAnimationFrame(loop);
 }
@@ -1705,7 +1717,29 @@ async function main() {
   }
   await enterWorld();
 }
+// ---------- STRAŻNIK POZYCJI: gracz i punkt leczenia zawsze na istniejącym, przechodnim polu ----------
+function spotOk(mapId, x, y) {
+  const m = MAPS[mapId];
+  return !!(m && Number.isInteger(x) && Number.isInteger(y) && y >= 0 && y < m.tiles.length && x >= 0 && x < m.tiles[y].length && !SOLID.has(m.tiles[y][x]));
+}
+function fixSpot(p, fallback) {   // zwraca poprawioną kopię {map,x,y}
+  if (!p || !MAPS[p.map]) p = fallback;
+  if (spotOk(p.map, p.x, p.y)) return p;
+  const m = MAPS[p.map];
+  if (p.map.startsWith('centrum_') && spotOk(p.map, 5, 3)) return { map: p.map, x: 5, y: 3 };   // przed pielęgniarką
+  const x = Math.max(0, Math.min(m.w - 1, p.x | 0)), y = Math.max(0, Math.min(m.h - 1, p.y | 0));
+  const s = findSpot(p.map, x, y); return { map: p.map, x: s.x, y: s.y };
+}
+function checkPositions() {
+  if (!G) return;
+  const home = { map: 'kulfonowo', x: 3, y: 6 };
+  const h = fixSpot(G.heal ? { map: G.heal.map, x: G.heal.x, y: G.heal.y } : null, home);
+  if (!G.heal || h.map !== G.heal.map || h.x !== G.heal.x || h.y !== G.heal.y) { console.warn('Naprawiono punkt leczenia', JSON.stringify(G.heal), '→', JSON.stringify(h)); G.heal = h; }
+  const p = fixSpot({ map: G.map, x: G.x, y: G.y }, G.heal);
+  if (p.map !== G.map || p.x !== G.x || p.y !== G.y) { console.warn('Naprawiono pozycję gracza', G.map, G.x, G.y, '→', JSON.stringify(p)); G.map = p.map; G.x = p.x; G.y = p.y; save(); }
+}
 async function enterWorld() {
+  checkPositions();
   await fade(1, 0.1); scene = 'overworld'; Sound.play(MAPS[G.map].music); showBanner(); await fade(0, 0.1);
   petCheck(); miluchCheck();
 }
@@ -1805,6 +1839,10 @@ function drawCape(sx, sy, dir) {
 async function onlineStart() {
   let logged = false;
   try { logged = await Net.session(); } catch (e) { logged = false; }
+  if (logged) {   // jeden komputer, kilku graczy: pytamy, kto gra
+    const c = await choose(['GRAJ: ' + Net.profile.name, 'ZMIEŃ GRACZA'], { x: 150, y: 120, w: 166, cancel: 0, prompt: 'Kto gra?' });
+    if (c === 1) { await Net.logout(); logged = false; }
+  }
   if (!logged) await loginScreen();
   if (Net.isAdmin()) { adminBlocker = { update() {}, draw() {} }; stack.push(adminBlocker); Admin.open(); return; }
   let cloud = null;

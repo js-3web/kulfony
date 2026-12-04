@@ -258,3 +258,20 @@ create table public.world_events (
 alter table public.world_events enable row level security;
 create policy events_read  on public.world_events for select to authenticated using (true);
 create policy events_admin on public.world_events for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- ---------- błędy gry (wersja 0.8.1) ----------
+-- Gra sama zapisuje tu błędy JavaScript (każdy raz na sesję), żeby dało się je zdiagnozować zdalnie.
+-- Gracz może tylko DOPISAĆ swój błąd; czytać może tylko admin (tata).
+create table if not exists public.client_errors (
+  id bigserial primary key,
+  player uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  msg text not null check (char_length(msg) <= 2000),
+  ver text check (char_length(ver) <= 60),
+  created_at timestamptz not null default now()
+);
+alter table public.client_errors enable row level security;
+create policy client_errors_insert on public.client_errors for insert to authenticated with check (player = auth.uid());
+create policy client_errors_admin on public.client_errors for select to authenticated using (public.is_admin());
+create index if not exists client_errors_created on public.client_errors (created_at desc);
+grant insert, select on public.client_errors to authenticated;
+grant usage on sequence public.client_errors_id_seq to authenticated;

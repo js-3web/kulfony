@@ -255,7 +255,7 @@ const Duo = {
     scene = 'overworld';
     if (!G.party.some(m => m.hp > 0)) {   // wszystkie Kulfony zemdlały – do miejsca leczenia, bez kary
       await say('Twoje Kulfony nie mają sił! Biegniesz je wyleczyć...');
-      await warpTo({ map: G.heal.map, x: G.heal.x, y: G.heal.y, dir: 'down' }); healAll();
+      checkPositions(); await warpTo({ map: G.heal.map, x: G.heal.x, y: G.heal.y, dir: 'down' }); healAll();
       await say('Twoje Kulfony odpoczęły i są w pełni sił.');
     }
     save(); if (Net.profile) Net.saveNow(G);

@@ -37,6 +37,11 @@ const Net = {
     this.profile = this.must(await this.sb.from('profiles').select('*').eq('id', this.uid()).maybeSingle());
   },
   async logout() { try { await this.sb.auth.signOut(); } catch (e) {} this.user = null; this.profile = null; },
+  // błędy gry trafiają do bazy (tabela client_errors), żeby tata/Claude mogli je zobaczyć
+  async reportError(msg, ver) {
+    if (!this.user || !this.sb) return;
+    try { await this.sb.from('client_errors').insert({ msg: String(msg).slice(0, 2000), ver: String(ver || '').slice(0, 60) }); } catch (e) {}
+  },
 
   // ---- zapis gry w chmurze ----
   async loadSave() {
