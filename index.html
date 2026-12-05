@@ -959,6 +959,8 @@ const SAVE_KEY = 'kulfony_save_v1';
 function saveKey() { return Net.profile ? SAVE_KEY + '_' + Net.profile.name : SAVE_KEY; }
 function save() {
   if (!G || (typeof Spect !== 'undefined' && Spect.on)) return;
+  // tata zapisuje grę tylko wtedy, gdy gra swoją postacią (podgląd świata nie ma zapisu)
+  if (Net.profile && Net.isAdmin() && !(typeof Spect !== 'undefined' && Spect.play)) return;
   try { localStorage.setItem(saveKey(), JSON.stringify(G)); } catch (e) {}
   if (Net.profile) Net.saveSoon(G);
 }
@@ -978,6 +980,7 @@ function owUpdate() {
   if (take('a')) { script(interact); return; }
   if (take('l') && miluchOn()) { script(miluchUse); return; }
   if (take('o') && Net.profile && !Net.isAdmin()) { script(choresMenu); return; }
+  if (Spect.play && Spect.playKeys()) return;   // tata grający swoją postacią: G, U, P
   const d = keys.up ? 'up' : keys.down ? 'down' : keys.left ? 'left' : keys.right ? 'right' : null;
   if (d) tryMove(d); else PET.holdDir = null;
 }
@@ -991,7 +994,7 @@ function tryMove(dir) {
     script(() => changeMap(ex, dir)); return;
   }
   const ch = m.tiles[ny][nx], door = m.doors[nx + ',' + ny];
-  if (Spect.on && Spect.noclip) { P.moving = true; P.off = 0; P.mdir = dir; return; }   // tata: przez ściany
+  if ((Spect.on || Spect.play) && Spect.noclip) { P.moving = true; P.off = 0; P.mdir = dir; return; }   // tata: przez ściany
   if (door) { script(typeof door === 'function' ? door : () => warpTo(door)); return; }
   if (petIsAt(nx, ny)) { if (PET.holdDir !== dir) { PET.holdDir = dir; PET.hold = 0; } if (++PET.hold < 10) return; }
   if (SOLID.has(ch) || npcAt(G.map, nx, ny)) { bump(); return; }
@@ -1284,6 +1287,8 @@ async function bagMenu(inBattle) {
 const stageMul = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
 const pre = side => side === 'e' ? (B.wild ? 'Dziki ' : 'Wrogi ') : '';
 async function startBattle(opt) {
+  // drużyna blisko? walka z trenerem 2 na 2 (duo.js); odmowa albo zajęty partner = zwykła walka
+  if (opt.trainer && typeof Duo !== 'undefined' && Duo.trainerOk(opt.trainer)) { const r = await Duo.offerTrainer(opt.trainer); if (r) return r; }
   Sound.play(opt.trainer ? (opt.trainer.music || (opt.trainer.leader ? 'leader' : 'battle')) : 'battle');
   for (let i = 0; i < 3; i++) { screenFlash = 1; await wait(5); screenFlash = 0; await wait(5); }
   await fade(1, 0.1);
@@ -1562,7 +1567,7 @@ function drawOW() {
       if (Spect.on && !World.visible) { if (!Spect.follow) { ctx.globalAlpha = 0.35; ctx.drawImage(humanSprite(G.dir, PAL.tata), sx, sy - 4, T, T); ctx.globalAlpha = 1; } continue; }
       const bob = P.moving && (P.off >> 3) % 2 ? -2 : 0, cp = capeOn();
       if (cp && G.dir !== 'up') drawCape(sx, sy - 4 + bob, G.dir);
-      ctx.drawImage(humanSprite(G.dir, G.pal || PLAYER_PALS[G.color] || PLAYER_PALS[0]), sx, sy - 4 + bob, T, T);
+      ctx.drawImage(humanSprite(G.dir, G.pal || (Spect.play ? PAL.tata : null) || PLAYER_PALS[G.color] || PLAYER_PALS[0]), sx, sy - 4 + bob, T, T);
       if (cp && G.dir === 'up') drawCape(sx, sy - 4 + bob, G.dir);
       const under = (m.tiles[G.y] || '')[G.x] || ' ';
       if (!P.moving && ',;^'.includes(under)) ctx.drawImage(tileImg(under, an), 0, 10, 16, 6, sx, sy + 20, T, 12);
@@ -1593,6 +1598,7 @@ function drawOW() {
   if (miluchOn() && !miluchLeft()) tags.push('MILUCH: GOTOWY (L)');
   if (Events.on('xp2')) tags.push('2× PD'); if (Events.on('rzadkie')) tags.push('RZADKIE!');
   if (typeof Team !== 'undefined' && Team.partner && World.others[Team.partner]) tags.push('DRUŻYNA: ' + World.others[Team.partner].name);
+  if (Spect.play) tags.unshift('TATA: G bóg • U ukryj • P panel');
   if (tags.length && !Spect.on) { ctx.font = 'bold 10px "Courier New",monospace'; const t = tags.join(' • '), w = ctx.measureText(t).width + 10; ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(W - w - 4, 4, w, 15); txt(t, W - 9, 6, '#f8d040', 'bold 10px "Courier New",monospace', 'right'); }
   if (Spect.on) Spect.hud();
   if (P.banner && P.banner.t > 0) {
@@ -1685,7 +1691,7 @@ function draw() {
   if (screenFlash) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
   if (FADE > 0) { ctx.globalAlpha = FADE; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
 }
-const VERSION = '0.9.1';
+const VERSION = '0.10';
 const reported = new Set();
 function reportErr(e) {   // każdy błąd raz: do konsoli i do bazy (client_errors)
   const msg = (e && (e.stack || e.message)) || String(e), key = msg.slice(0, 200);
@@ -2072,7 +2078,7 @@ const BONUS = { kula: ['SUPERKULA i 100 KD', g => { G.bag.superkula = (G.bag.sup
   kd: ['100 KD', g => G.money += 100] };
 let syncing = false, syncAgain = false;
 async function syncRewards() {
-  if (!G || !Net.profile || Spect.on) return;
+  if (!G || !Net.profile || Spect.on || Net.isAdmin()) return;
   if (syncing) { syncAgain = true; return; }   // powiadomienie w trakcie odbioru – obsłuż zaraz potem
   syncing = true;
   try {
@@ -2250,7 +2256,7 @@ const World = {
     const st = this.status(), key = [G.map, G.x, G.y, G.dir, st, capeOn()].join('|');
     if (key !== this.last || now - this.lastT > 4000) {
       this.last = key; this.lastT = now;
-      Net.sendPos({ uid: Net.uid(), name: G.name, admin: Net.isAdmin(), color: G.color, map: G.map, x: G.x, y: G.y, dir: G.dir, status: st, pet: G.pet && !Spect.on ? G.pet.id : null, cape: capeOn() });
+      Net.sendPos({ uid: Net.uid(), name: G.name, admin: Net.isAdmin(), play: Spect.play, color: G.color, map: G.map, x: G.x, y: G.y, dir: G.dir, status: st, pet: G.pet && !Spect.on ? G.pet.id : null, cape: capeOn() });
     }
   },
   at(map, x, y) { return Object.values(this.others).find(o => o.map === map && o.x === x && o.y === y); }
@@ -2259,8 +2265,12 @@ async function playerMenu(o) {
   const wave = () => { Net.sendEmote({ uid: Net.uid(), name: G.name, to: o.uid }); Sound.sfx('up'); return say('Machasz do ' + o.name + '!'); };
   if (Spect.on) { await wave(); return; }
   if (o.admin) {
-    const c = await choose(['WALCZ Z TATĄ', 'POMACHAJ', 'ANULUJ'], { x: 150, y: 100, w: 166, cancel: 2, prompt: 'TATA JAREK: Hej, mistrzu! Co robimy?' });
+    // tata grający swoją postacią może dołączyć do drużyny syna
+    const inTeamT = Team.partner === o.uid;
+    const opts = ['WALCZ Z TATĄ', 'POMACHAJ'].concat(o.play ? [inTeamT ? 'OPUŚĆ DRUŻYNĘ' : 'ZAPROŚ DO DRUŻYNY'] : [], ['ANULUJ']);
+    const c = await choose(opts, { x: 130, y: 70, w: 186, cancel: opts.length - 1, prompt: 'TATA JAREK: Hej, mistrzu! Co robimy?' });
     if (c === 1) await wave();
+    if (o.play && c === 2) { await Team.toggle(o); return; }
     if (c !== 0) return;
     if (!G.party.some(m => m.hp > 0)) { await say('TATA JAREK: Najpierw wylecz Kulfony w KULFOCENTRUM!'); return; }
     const lvl = G.party.reduce((a, m) => Math.max(a, m.lvl), 5) + 12;
@@ -2335,6 +2345,40 @@ const Chat = {
 // tryb TATY: niewidzialny podgląd świata, patrzenie oczami syna, ujawnianie się
 const Spect = {
   on: false, follow: null, cool: 0, noclip: false,
+  play: false,   // tata gra swoją postacią: własny zapis (wiersz w „saves” z jego id), widoczny dla chłopców
+  // ---- TRYB GRY TATY ----
+  async playStart() {
+    if (this.play || !Net.isAdmin()) return;
+    let cloud = null;
+    try { cloud = await Net.loadSave(); } catch (e) { await say('Nie mogę wczytać twojej gry. Sprawdź internet.'); return; }
+    try { await World.hide(); } catch (e) {}
+    const t0 = Date.now(); await waitUntil(() => World.joined || Date.now() - t0 > 8000);   // z panelu: świat może się jeszcze łączyć
+    this.on = false; this.follow = null; this.play = true;
+    if (cloud) { G = Object.assign(defaultG(), cloud); G.name = Net.profile.name; }
+    else { await newGame(Net.profile.name); save(); await Net.saveNow(G); }
+    await enterWorld();
+    await World.show();
+    await sayAll(['TATA JAREK gra swoją postacią! Chłopcy cię widzą i mogą zaprosić do drużyny.', 'G – tryb boga (np. DODAJ KULFONA), U – znów niewidzialny, P – panel. Gra zapisuje się sama.']);
+  },
+  playKeys() {
+    if (take('g')) { script(godMenu); return true; }
+    if (take('p')) { script(() => this.playStop(true)); return true; }
+    if (take('u')) { script(() => this.playStop(false)); return true; }
+    return false;
+  },
+  // koniec gry taty: zapis, wyjście z drużyny, powrót do podglądu (U) albo do panelu (P)
+  async playStop(toPanel) {
+    if (!this.play) return;
+    save(); await Net.saveNow(G);
+    if (typeof Team !== 'undefined' && Team.partner) { Team.send('team_leave'); Team.partner = null; }
+    const spot = { map: G.map, x: G.x, y: G.y, dir: G.dir };
+    this.play = false;
+    G = defaultG(); Object.assign(G, { name: 'TATA JAREK', pal: PAL.tata }, spot);
+    this.on = true;
+    if (toPanel) { await this.stop(); return; }
+    await World.hide();
+    await say('Znowu jesteś niewidzialny. Twoja gra jest zapisana – wrócisz do niej przez G → GRAJ SWOJĄ POSTACIĄ.');
+  },
   start() {
     G = defaultG(); Object.assign(G, { name: 'TATA JAREK', pal: PAL.tata, map: 'kulfonowo', x: 9, y: 8 });
     this.on = true; this.follow = null;
@@ -2419,7 +2463,17 @@ function findSpot(mapId, x0, y0) {
   return { x: x0, y: y0 };
 }
 async function godMenu() {
-  const c = await choose(['TELEPORT', 'PRZEZ ŚCIANY: ' + (Spect.noclip ? 'TAK' : 'NIE'), 'DLA SYNA...', 'WYDARZENIA...', 'ZAMKNIJ'], { x: 120, y: 4, w: 196, cancel: 4, prompt: 'TRYB BOGA – co robimy?' });
+  const wall = ['PRZEZ ŚCIANY: ' + (Spect.noclip ? 'TAK' : 'NIE'), 'wall'];
+  const items = Spect.play
+    ? [['DODAJ KULFONA', 'add'], ['ULECZ MOJE KULFONY', 'heal'], ['TELEPORT', 'tp'], wall, ['DLA SYNA...', 'kid'], ['WYDARZENIA...', 'ev'], ['ZAMKNIJ', 'close']]
+    : [['GRAJ SWOJĄ POSTACIĄ', 'play'], ['TELEPORT', 'tp'], wall, ['DLA SYNA...', 'kid'], ['WYDARZENIA...', 'ev'], ['ZAMKNIJ', 'close']];
+  const ci = await choose(items.map(i => i[0]), { x: 104, y: 4, w: 212, cancel: items.length - 1, prompt: 'TRYB BOGA – co robimy?' });
+  const code = items[ci] ? items[ci][1] : 'close';
+  if (code === 'play') { await Spect.playStart(); return; }
+  if (code === 'add') { await godAddKulfon(); return; }
+  if (code === 'heal') { healAll(); save(); Sound.sfx('up'); await say('Twoje Kulfony są w pełni sił!'); return; }
+  const c = { tp: 0, wall: 1, kid: 2, ev: 3 }[code];
+  if (c === undefined) return;
   if (c === 0) {
     const kids = Spect.kids(), ids = Object.keys(MAPS);
     const i = await pickList('TELEPORT', kids.map(([, o]) => 'DO: ' + o.name).concat(ids.map(id => MAPS[id].name)));
@@ -2469,6 +2523,18 @@ async function godMenu() {
     } catch (er) { await say('Nie udało się: ' + (er.message || er)); }
     await Events.load(false);
   }
+}
+
+// tata (grający swoją postacią) dodaje sobie dowolnego Kulfona – do drużyny albo do SKRZYNKI
+async function godAddKulfon() {
+  const ids = Object.keys(SP).filter(id => SP[id].n > 0).sort((x, y) => SP[x].n - SP[y].n);   // bez form MEGA (n: 0) – te są tylko w walce
+  const si = await pickList('JAKI KULFON?', ids.map(id => String(SP[id].n).padStart(3, '0') + ' ' + SP[id].name)); if (si < 0) return;
+  const lv = [5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 100];
+  const li = await pickList('POZIOM?', lv.map(String)); if (li < 0) return;
+  const m = makeMon(ids[si], lv[li]); markCaught(m.id);
+  if (G.party.length < 6) G.party.push(m); else G.box.push(m);
+  save(); Sound.sfx('up');
+  await say(m.name + ' (poziom ' + m.lvl + ') ' + (G.party.includes(m) ? 'dołącza do twojej drużyny!' : 'trafia do SKRZYNKI (drużyna pełna).'));
 }
 
 // tryb testowy: dodaj ?debug do adresu, by mieć dostęp z konsoli

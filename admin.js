@@ -42,7 +42,7 @@ const Admin = {
     let chat = [];
     try { chat = await Net.chatLoad(15); if (!this.allNames) { this.allNames = {}; (await Net.profilesAll()).forEach(p => this.allNames[p.id] = p.name); } } catch (e) {}
     const head = this.el('header', {}, this.el('h1', {}, 'PANEL TATY · KULFONY'),
-      this.el('div', {}, this.btn('Wejdź do świata (niewidzialny)', 'ok', () => this.enterWorld()), this.btn('Odśwież', '', () => this.render()),
+      this.el('div', {}, this.btn('Wejdź do świata (niewidzialny)', 'ok', () => this.enterWorld()), this.btn('Graj swoją postacią', 'ok', () => { this.enterWorld(); script(() => Spect.playStart()); }), this.btn('Odśwież', '', () => this.render()),
         this.btn('Wyloguj', 'ghost', async () => { await Net.logout(); location.reload(); })));
     const main = this.el('main', {},
       this.cardPending(pending), this.cardWeek(week), this.cardRewards(rewards), this.cardSend(), this.cardChat(chat), this.cardPlayers(), this.cardHistory(hist));
@@ -160,7 +160,11 @@ const Admin = {
         this.el('span', {}, 'czas: ' + Math.floor(t / 3600) + ' h ' + Math.floor(t / 60) % 60 + ' min'),
         this.el('span', { className: 'grow muted' }, 'drużyna: ' + team)));
     }
-    c.append(this.el('p', { className: 'muted' }, 'Podgląd na żywo: „Wejdź do świata (niewidzialny)” u góry. W świecie: klawisze 1/2 – patrz oczami syna, U – ujawnij się, P – powrót tutaj.'));
+    const mine = this.saves.find(x => x.player === Net.uid());   // twoja własna gra (osobny zapis, chłopców nie dotyka)
+    if (mine) c.append(this.el('div', { className: 'row wrap' }, this.el('b', {}, 'TY'),
+      this.el('span', {}, (MAPS[mine.data.map] ? MAPS[mine.data.map].name : mine.data.map)), this.el('span', {}, 'odznaki: ' + ((mine.data.badges || []).length)),
+      this.el('span', { className: 'grow muted' }, 'drużyna: ' + ((mine.data.party || []).map(m => m.name + ' Lv' + m.lvl).join(', ') || '—'))));
+    c.append(this.el('p', { className: 'muted' }, 'Podgląd na żywo: „Wejdź do świata (niewidzialny)” u góry. W świecie: klawisze 1/2 – patrz oczami syna, U – ujawnij się, G – tryb boga (tam: GRAJ SWOJĄ POSTACIĄ), P – powrót tutaj.'));
     return c;
   },
   cardHistory(list) {

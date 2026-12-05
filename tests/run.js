@@ -5,6 +5,8 @@
    2. walidator map (tests/validate-maps.js)
    3. cykl obowiązku na podstawionej bazie (tests/fake-supabase.js):
       przycisk pod ekranem → zgłoszenie → tata zatwierdza → bonus w plecaku
+   4. tata gra swoją postacią: osobny zapis, DODAJ KULFONA, bezpiecznik zapisu
+   5. walka 2 na 2 z trenerem (syn + udawany tata przez podmienione Net.sendEvt)
    ===================================================================== */
 'use strict';
 const { chromium } = require('playwright');
@@ -107,10 +109,78 @@ async function until(page, code, ms = 15000, k = 'z') {
     await page.screenshot({ path: path.join(__dirname, 'last-run.png') });
     await page.close(); }
 
-  // 4. Prawdziwe zapisy (opcjonalnie): KULFONY_SAVES=/ścieżka/zapisy.json node tests/run.js
+  console.log('4. Tata gra swoją postacią (podstawiona baza)');
+  { const { page, errors } = await openGame(browser, { fake: true });
+    await key(page, 'Enter');
+    await page.waitForSelector('#loginBox', { state: 'visible' });
+    await page.click('#loginNames button[data-n="TATA"]'); await page.fill('#loginPass', 'x'); await page.click('#loginOk');
+    await page.waitForSelector('#admin button:has-text("Graj swoją postacią")', { timeout: 8000 });
+    check(true, 'panel taty ma przycisk „Graj swoją postacią”');
+    await page.click('#admin button:has-text("Graj swoją postacią")');
+    check(await until(page, "Spect.play && scene === 'overworld' && G.name === 'TATA JAREK' && !stack.length", 20000), 'nowa gra taty: intro, potem świat (tryb gry)');
+    const rows = () => ev(page, '__db.saves.map(s => s.player)');
+    check(JSON.stringify(await rows()) === '["u-tata"]', 'zapis taty w osobnym wierszu, żaden zapis chłopców nie powstał/ruszony: ' + JSON.stringify(await rows()));
+    check(await ev(page, 'Spect.on === false && World.visible === true'), 'tata widoczny dla innych, gra jak zwykły gracz');
+    // G → DODAJ KULFONA → pierwszy z listy → poziom 5
+    const n0 = await ev(page, 'G.party.length + G.box.length');
+    await key(page, 'g'); await page.waitForTimeout(200); await key(page, 'z');
+    await page.waitForTimeout(200); await key(page, 'z'); await page.waitForTimeout(200); await key(page, 'z');
+    check(await until(page, 'G.party.length + G.box.length === ' + (n0 + 1) + ' && !stack.length', 6000), 'tryb boga: DODAJ KULFONA dodaje Kulfona (' + (await ev(page, 'G.party.map(m => m.name + " Lv" + m.lvl).join(", ")')) + ')');
+    await ev(page, 'Net.saveNow(G)'); await page.waitForTimeout(200);
+    check(await ev(page, "__db.saves[0].data.party.length === G.party.length"), 'nowy Kulfon zapisany w chmurze (zapis taty)');
+    const extra = await ev(page, "Object.keys(__db.saves[0].data).filter(k => !(k in defaultG()) && !['pet', 'miluch'].includes(k))");
+    check(!extra.length, 'format zapisu taty taki sam jak chłopców' + (extra.length ? ': ' + extra : ''));
+    // U → z powrotem niewidzialny; podgląd nie nadpisuje zapisu taty
+    await key(page, 'u');
+    check(await until(page, 'Spect.on && !Spect.play && !stack.length', 6000), 'U: powrót do niewidzialnego podglądu');
+    const before = await ev(page, 'JSON.stringify(__db.saves[0].data)');
+    await ev(page, 'save(); Net.saveNow(G)'); await page.waitForTimeout(300);
+    check(before === await ev(page, 'JSON.stringify(__db.saves[0].data)'), 'w podglądzie zapis taty się nie zmienia (bezpiecznik)');
+    // G → GRAJ SWOJĄ POSTACIĄ → wczytuje zapis
+    await key(page, 'g'); await page.waitForTimeout(200); await key(page, 'z');
+    check(await until(page, 'Spect.play && !stack.length && G.party.length === ' + (await ev(page, '__db.saves[0].data.party.length')), 8000), 'G → GRAJ SWOJĄ POSTACIĄ wczytuje zapis taty');
+    // P → panel
+    await key(page, 'p');
+    check(await until(page, "!Spect.play && document.getElementById('admin').style.display === 'block'", 6000, 'Shift'), 'P: zapis i powrót do panelu');
+    check(errors.length === 0, 'brak błędów JavaScript' + (errors.length ? ': ' + errors.join(' | ') : ''));
+    await page.close(); }
+
+  console.log('5. Syn + tata w drużynie: walka 2 na 2 z trenerem (partner udawany)');
+  { const { page, errors } = await openGame(browser, { fake: true });
+    await key(page, 'Enter');
+    await page.waitForSelector('#loginBox', { state: 'visible' });
+    await page.click('#loginNames button[data-n="FRANEK"]'); await page.fill('#loginPass', 'x'); await page.click('#loginOk');
+    await until(page, "scene === 'overworld' && G && G.name === 'FRANEK'", 8000, 'Shift');
+    await until(page, "stack.length && stack[stack.length-1] instanceof Menu", 6000); await key(page, 'x');
+    await until(page, 'scene === "overworld" && !stack.length && !notes.length', 6000);
+    // tata (grający) stoi obok; menu syna przy tacie ma „ZAPROŚ DO DRUŻYNY”
+    await ev(page, `World.others['u-tata'] = { uid: 'u-tata', name: 'TATA JAREK', admin: true, play: true, map: G.map, x: G.x + 1, y: G.y, px: 0, py: 0, seen: Date.now() + 1e9, status: '' }`);
+    await ev(page, "script(() => playerMenu(World.others['u-tata']))"); await page.waitForTimeout(300);
+    check(await ev(page, "stack[stack.length-1].opts.includes('ZAPROŚ DO DRUŻYNY')"), 'syn przy tacie widzi „ZAPROŚ DO DRUŻYNY”');
+    await key(page, 'x'); await page.waitForTimeout(200);
+    // udawany tata: przyjmuje walkę i zawsze atakuje pierwszym ruchem
+    await ev(page, `Team.partner = 'u-tata'; window.__sent = [];
+      Net.sendEvt = p => { __sent.push(p.kind);
+        if (p.kind === 'duo_start') setTimeout(() => Team.onEvt({ kind: 'duo_join', bid: p.bid, from: 'u-tata', fromName: 'TATA JAREK', admin: true, party: [makeMon('kretodon', 60)] }), 50);
+        if (p.kind === 'duo_ask') setTimeout(() => Duo.onEvt({ kind: 'duo_act', bid: p.bid, from: 'u-tata', act: p.need === 'switch' ? { t: 'switch', i: 0 } : { t: 'move', i: 0, target: 0 } }), 50); };`);
+    const kd0 = await ev(page, 'G.money'), exp0 = await ev(page, 'G.party[0].exp');
+    await ev(page, `window.__r = null; G.party.forEach(m => { m.hp = m.maxhp; }); script(async () => { window.__r = await startBattle({ trainer: { id: 'test_tr', name: 'TRENER TEST', team: [['plomylis', 3], ['kropelor', 3], ['lisciokot', 3]], lose: ['TRENER TEST: Ojej!'], money: 123 } }); })`);
+    check(await until(page, "stack.length && stack[stack.length-1].opts && stack[stack.length-1].opts[0] === 'RAZEM'", 5000, 'Shift'), 'trener: pytanie „Walczysz razem?”');
+    await key(page, 'z');
+    check(await until(page, 'window.__r !== null', 60000), 'walka 2 na 2 z trenerem zakończona: ' + (await ev(page, 'window.__r')));
+    check(await ev(page, "window.__r === 'win' && scene === 'overworld'"), 'wygrana, powrót do świata');
+    check(await ev(page, 'G.money') === kd0 + 123, 'syn dostał nagrodę trenera (+123 KD)');
+    check(await ev(page, 'G.party[0].exp') > exp0, 'syn dostał PD (' + exp0 + ' → ' + (await ev(page, 'G.party[0].exp')) + ')');
+    check(await ev(page, "__sent.includes('duo_end')"), 'tata dostał wynik walki (duo_end)');
+    check(await ev(page, "Duo.S = { allies: [{ admin: false }, { admin: true }] }; const r = Duo.expMul(0) === TEAM_RULES.tataExp && Duo.expMul(1) === 1; Duo.S = null; r"), 'mnożnik PD syna z tatą = TEAM_RULES.tataExp (' + (await ev(page, 'TEAM_RULES.tataExp')) + ')');
+    check(await ev(page, "!Duo.trainerOk({ name: 'TATA', friendly: true, team: [] })"), 'walka z TATĄ (przyjacielska) zawsze 1 na 1');
+    check(errors.length === 0, 'brak błędów JavaScript' + (errors.length ? ': ' + errors.join(' | ') : ''));
+    await page.close(); }
+
+  // 6. Prawdziwe zapisy (opcjonalnie): KULFONY_SAVES=/ścieżka/zapisy.json node tests/run.js
   //    Plik { "FRANEK": {...}, "TYMEK": {...} } pobrany z tabeli saves. NIE dodawaj go do repo (repo jest publiczne).
   if (process.env.KULFONY_SAVES) {
-    console.log('4. Prawdziwe zapisy chłopców');
+    console.log('6. Prawdziwe zapisy chłopców');
     const saves = JSON.parse(fs.readFileSync(process.env.KULFONY_SAVES, 'utf8'));
     for (const [name, data] of Object.entries(saves)) {
       const { page, errors } = await openGame(browser, { fake: true });

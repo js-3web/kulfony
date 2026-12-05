@@ -67,3 +67,12 @@ Do 5.12 chłopcy nie zgłosili ani jednego obowiązku. Logi bazy pokazały, że 
 - Chłopiec w Kulfonowie nie mówi już, że obowiązki będą „w następnej wersji”.
 - **Większy bonus** za potwierdzony obowiązek: 1 SUPERKULA i 100 KD (wcześniej 1 KULFOKULA, której chłopcy już nie używali).
 - Format zapisu bez zmian, baza bez zmian.
+
+## Wersja 0.10 – tata gra swoją postacią, drużyna z tatą
+- **Tata gra jak zwykły gracz**: w panelu przycisk „Graj swoją postacią” albo w świecie G → GRAJ SWOJĄ POSTACIĄ. Pierwszy raz zaczyna się nowa gra (intro profesora), potem gra wczytuje się z chmury. Zapis taty to osobny wiersz w tabeli `saves` (jego id) – zapisy chłopców nie są ruszane.
+- W trybie gry: **G** – tryb boga z opcjami **DODAJ KULFONA** (dowolny gatunek i poziom, do drużyny albo SKRZYNKI) i **ULECZ MOJE KULFONY**, **U** – zapis i powrót do niewidzialnego podglądu, **P** – zapis i powrót do panelu. Swoje Kulfony tata ogląda jak chłopcy: START → KULFONY / KULFODEX, SKRZYNKA w Kulfocentrum.
+- **Drużyna z tatą**: syn podchodzi do grającego taty → A → ZAPROŚ DO DRUŻYNY (albo tata zaprasza syna). Można być tylko w jednej drużynie naraz – dołączenie taty rozwiązuje drużynę braci.
+- **Walki 2 na 2 z trenerami** (nowość dla wszystkich drużyn, też braci): gdy partner stoi blisko, trener pyta „RAZEM / SAM”. Trener wystawia dwa Kulfony naraz, kolejne wchodzą na miejsce pokonanych; nie można uciekać ani łapać. Nagrodę, odznakę i „pokonany trener” dostaje ten, kto zaczął walkę; pomocnik dostaje PD.
+- Zasady pomocy taty w `duo.js` → `TEAM_RULES` (decyzja Jarka 5.12: pomoc wszędzie, także z liderami, pełne PD).
+- Bezpiecznik: tata zapisuje grę tylko w trybie gry swoją postacią – podgląd świata nigdy nie nadpisze jego zapisu.
+- Baza bez zmian (zapis taty działa na istniejących regułach `saves_write` / `saves_upd`), format zapisu bez zmian.

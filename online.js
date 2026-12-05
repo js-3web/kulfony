@@ -55,6 +55,8 @@ const Net = {
   async saveNow(data) {
     clearTimeout(this.saveTimer);
     if (!this.uid()) return;
+    // bezpiecznik: tata ma zapis tylko w trybie gry swoją postacią (podgląd świata nigdy nie nadpisuje jego gry)
+    if (this.isAdmin() && !(typeof Spect !== 'undefined' && Spect.play)) return;
     const res = await this.sb.from('saves').upsert({ player: this.uid(), data, updated_at: new Date().toISOString() });
     if (res.error) console.warn('Zapis w chmurze nieudany:', res.error.message);
   },
