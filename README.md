@@ -76,3 +76,9 @@ Do 5.12 chłopcy nie zgłosili ani jednego obowiązku. Logi bazy pokazały, że 
 - Zasady pomocy taty w `duo.js` → `TEAM_RULES` (decyzja Jarka 5.12: pomoc wszędzie, także z liderami, pełne PD).
 - Bezpiecznik: tata zapisuje grę tylko w trybie gry swoją postacią – podgląd świata nigdy nie nadpisze jego zapisu.
 - Baza bez zmian (zapis taty działa na istniejących regułach `saves_write` / `saves_upd`), format zapisu bez zmian.
+
+## Wersja 0.10.1 – start taty bez intro
+- Gra taty zaczyna się **bez intro, bez wyboru koloru i pierwszego Kulfona** (drużyna pusta – Kulfony dodaje się przez G → DODAJ KULFONA). Tata zawsze wygląda tak samo (strój taty).
+- Za każdym wejściem do gry tata pojawia się **obok domu w Kulfonowie**, w miejscu swojej postaci NPC.
+- Gdy tata gra, **NPC taty znika** – u niego i u chłopców (gra widzi to po sygnale „play” w świecie); wraca, gdy tata wyjdzie z gry.
+- Bezpiecznik: bez sprawnych Kulfonów walka się nie zaczyna (trenerzy nie zaczepiają).

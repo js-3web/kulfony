@@ -732,7 +732,7 @@ const MAPS = {
       '15,11': async () => { await kulfocentrum(15, 12); } },
     npcs: [
       { id: 'prof', x: 16, y: 6, dir: 'down', pal: PAL.prof, talk: profTalk },
-      { id: 'tata', x: 2, y: 7, dir: 'right', pal: PAL.tata, lines: ['TATA JAREK: Hej, mistrzu! Słyszałem, że dziś wyruszasz.', 'Pamiętaj: prawdziwy trener dba też o swoje obowiązki.', 'Kiedyś, gdy będziesz gotowy... zmierzysz się z moimi SUPERKULFONAMI. Hehe!'] },
+      { id: 'tata', tataNpc: true, x: 2, y: 7, dir: 'right', pal: PAL.tata, lines: ['TATA JAREK: Hej, mistrzu! Słyszałem, że dziś wyruszasz.', 'Pamiętaj: prawdziwy trener dba też o swoje obowiązki.', 'Kiedyś, gdy będziesz gotowy... zmierzysz się z moimi SUPERKULFONAMI. Hehe!'] },
       { id: 'k1', x: 12, y: 15, dir: 'left', pal: PAL.girl, lines: ['Słyszałam, że najwyższy trener w krainie to mistrz USZATEK.', 'Jego KULFONIDAS potrafi MEGAEWOLUOWAĆ! Brrr...'] },
       { id: 'k2', x: 5, y: 12, dir: 'right', pal: PAL.boy, lines: ['Wiesz, że za prawdziwe obowiązki w domu można dostać bonusy w grze?', 'Zrobiłeś coś w domu? Naciśnij O albo przycisk OBOWIĄZKI pod ekranem.', 'Gdy TATA potwierdzi, bonus od razu wpada do plecaka!'] },
       { id: 'fish', x: 5, y: 14, dir: 'left', pal: PAL.fish, lines: ['W stawie żyją wodne KULFONY.', 'Ale bez wędki ich nie złowisz. Wędki będą w kolejnych miastach!'] }] },
@@ -805,7 +805,12 @@ function tileAt(m, x, y) { // poza mapą powielamy krawędź (żeby ścieżki �
   if (m.indoor && (x < 0 || y < 0 || x >= m.w || y >= m.h)) return ' ';
   y = Math.max(0, Math.min(m.h - 1, y)); x = Math.max(0, Math.min(m.w - 1, x)); return m.tiles[y][x];
 }
-function npcHidden(n) { return !!(G && ((n.flag && G.flags[n.flag]) || (n.need && !G.flags[n.need]))); }   // flag: znika po…, need: pojawia się po…
+function npcHidden(n) { return !!(G && ((n.flag && G.flags[n.flag]) || (n.need && !G.flags[n.need]))) || (n.tataNpc && tataPlaying()); }   // flag: znika po…, need: pojawia się po…
+// czy prawdziwy tata gra teraz swoją postacią (u niego albo u chłopców, z sygnału w świecie) – wtedy NPC taty znika
+function tataPlaying() {
+  if (typeof Spect !== 'undefined' && Spect.play) return true;
+  return typeof World !== 'undefined' && Object.values(World.others).some(o => o.admin && o.play);
+}
 const TILE_ACT = { Q: () => boxMenu() };   // kafle, które coś robią po naciśnięciu A (komputer, keyboard…)   // np. złapany rzadki Kulfon znika z mapy
 function npcAt(mapId, x, y) { return MAPS[mapId].npcs.find(n => n.x === x && n.y === y && !npcHidden(n)); }
 function isSolid(mapId, x, y) { const m = MAPS[mapId]; if (x < 0 || y < 0 || x >= m.w || y >= m.h) return true; return SOLID.has(m.tiles[y][x]); }
@@ -1021,7 +1026,7 @@ async function onStep() {
   const m = MAPS[G.map], w = m.warps && m.warps[G.x + ',' + G.y];
   if (w) { await warpTo(w); return; }
   if (Spect.on) return;
-  if (await checkTrainers()) return;
+  if (G.party.some(m => m.hp > 0) && await checkTrainers()) return;
   const ch = m.tiles[G.y][G.x];
   const grass = ',;^'.includes(ch) ? 0.1 : (m.cave && ':#_%'.includes(ch)) ? 0.06 : 0;
   if (grass && m.wild && G.party.some(x => x.hp > 0) && rnd() < grass) await wildEncounter();
@@ -1287,6 +1292,7 @@ async function bagMenu(inBattle) {
 const stageMul = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
 const pre = side => side === 'e' ? (B.wild ? 'Dziki ' : 'Wrogi ') : '';
 async function startBattle(opt) {
+  if (!G.party.some(m => m.hp > 0)) { await say('Nie masz sprawnych Kulfonów – walka się nie zaczyna.'); return 'run'; }
   // drużyna blisko? walka z trenerem 2 na 2 (duo.js); odmowa albo zajęty partner = zwykła walka
   if (opt.trainer && typeof Duo !== 'undefined' && Duo.trainerOk(opt.trainer)) { const r = await Duo.offerTrainer(opt.trainer); if (r) return r; }
   Sound.play(opt.trainer ? (opt.trainer.music || (opt.trainer.leader ? 'leader' : 'battle')) : 'battle');
@@ -1691,7 +1697,7 @@ function draw() {
   if (screenFlash) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
   if (FADE > 0) { ctx.globalAlpha = FADE; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
 }
-const VERSION = '0.10';
+const VERSION = '0.10.1';
 const reported = new Set();
 function reportErr(e) {   // każdy błąd raz: do konsoli i do bazy (client_errors)
   const msg = (e && (e.stack || e.message)) || String(e), key = msg.slice(0, 200);
@@ -2343,6 +2349,7 @@ const Chat = {
   }
 };
 // tryb TATY: niewidzialny podgląd świata, patrzenie oczami syna, ujawnianie się
+const TATA_HOME = { map: 'kulfonowo', x: 2, y: 7, dir: 'right' };   // miejsce startu taty = miejsce jego NPC obok domu
 const Spect = {
   on: false, follow: null, cool: 0, noclip: false,
   play: false,   // tata gra swoją postacią: własny zapis (wiersz w „saves” z jego id), widoczny dla chłopców
@@ -2354,11 +2361,17 @@ const Spect = {
     try { await World.hide(); } catch (e) {}
     const t0 = Date.now(); await waitUntil(() => World.joined || Date.now() - t0 > 8000);   // z panelu: świat może się jeszcze łączyć
     this.on = false; this.follow = null; this.play = true;
+    // bez intro i bez wyboru pierwszego Kulfona: od razu po rozmowie z profesorem, Kulfony dodaje się przez G → DODAJ KULFONA
     if (cloud) { G = Object.assign(defaultG(), cloud); G.name = Net.profile.name; }
-    else { await newGame(Net.profile.name); save(); await Net.saveNow(G); }
+    else { G = defaultG(); G.name = Net.profile.name; G.flags.starter = 1; }
+    // tata zawsze zaczyna obok domu, w miejscu swojej postaci NPC (która w tym czasie znika)
+    const sp = findSpot(TATA_HOME.map, TATA_HOME.x, TATA_HOME.y);
+    Object.assign(G, { map: TATA_HOME.map, x: sp.x, y: sp.y, dir: TATA_HOME.dir });
+    save(); await Net.saveNow(G);
     await enterWorld();
     await World.show();
-    await sayAll(['TATA JAREK gra swoją postacią! Chłopcy cię widzą i mogą zaprosić do drużyny.', 'G – tryb boga (np. DODAJ KULFONA), U – znów niewidzialny, P – panel. Gra zapisuje się sama.']);
+    await sayAll(['TATA JAREK gra swoją postacią! Chłopcy cię widzą i mogą zaprosić do drużyny.', 'G – tryb boga (np. DODAJ KULFONA), U – znów niewidzialny, P – panel. Gra zapisuje się sama.']
+      .concat(G.party.length ? [] : ['Nie masz jeszcze Kulfonów: naciśnij G → DODAJ KULFONA i wybierz dowolne.']));
   },
   playKeys() {
     if (take('g')) { script(godMenu); return true; }

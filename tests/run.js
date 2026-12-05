@@ -117,7 +117,10 @@ async function until(page, code, ms = 15000, k = 'z') {
     await page.waitForSelector('#admin button:has-text("Graj swoją postacią")', { timeout: 8000 });
     check(true, 'panel taty ma przycisk „Graj swoją postacią”');
     await page.click('#admin button:has-text("Graj swoją postacią")');
-    check(await until(page, "Spect.play && scene === 'overworld' && G.name === 'TATA JAREK' && !stack.length", 20000), 'nowa gra taty: intro, potem świat (tryb gry)');
+    check(await until(page, "Spect.play && scene === 'overworld' && G.name === 'TATA JAREK' && !stack.length", 20000), 'nowa gra taty: od razu świat (tryb gry)');
+    check(await ev(page, "G.flags.starter === 1 && G.party.length === 0"), 'bez intro i bez wyboru pierwszego Kulfona');
+    check(await ev(page, "G.map === 'kulfonowo' && G.x === 2 && G.y === 7"), 'start obok domu, w miejscu NPC taty (' + (await ev(page, 'G.map + " " + G.x + "," + G.y')) + ')');
+    check(await ev(page, "npcHidden(MAPS.kulfonowo.npcs.find(n => n.id === 'tata'))"), 'NPC taty znika, gdy tata gra');
     const rows = () => ev(page, '__db.saves.map(s => s.player)');
     check(JSON.stringify(await rows()) === '["u-tata"]', 'zapis taty w osobnym wierszu, żaden zapis chłopców nie powstał/ruszony: ' + JSON.stringify(await rows()));
     check(await ev(page, 'Spect.on === false && World.visible === true'), 'tata widoczny dla innych, gra jak zwykły gracz');
@@ -133,6 +136,7 @@ async function until(page, code, ms = 15000, k = 'z') {
     // U → z powrotem niewidzialny; podgląd nie nadpisuje zapisu taty
     await key(page, 'u');
     check(await until(page, 'Spect.on && !Spect.play && !stack.length', 6000), 'U: powrót do niewidzialnego podglądu');
+    check(await ev(page, "!npcHidden(MAPS.kulfonowo.npcs.find(n => n.id === 'tata'))"), 'po wyjściu z gry NPC taty wraca');
     const before = await ev(page, 'JSON.stringify(__db.saves[0].data)');
     await ev(page, 'save(); Net.saveNow(G)'); await page.waitForTimeout(300);
     check(before === await ev(page, 'JSON.stringify(__db.saves[0].data)'), 'w podglądzie zapis taty się nie zmienia (bezpiecznik)');
@@ -157,6 +161,7 @@ async function until(page, code, ms = 15000, k = 'z') {
     await ev(page, `World.others['u-tata'] = { uid: 'u-tata', name: 'TATA JAREK', admin: true, play: true, map: G.map, x: G.x + 1, y: G.y, px: 0, py: 0, seen: Date.now() + 1e9, status: '' }`);
     await ev(page, "script(() => playerMenu(World.others['u-tata']))"); await page.waitForTimeout(300);
     check(await ev(page, "stack[stack.length-1].opts.includes('ZAPROŚ DO DRUŻYNY')"), 'syn przy tacie widzi „ZAPROŚ DO DRUŻYNY”');
+    check(await ev(page, "npcHidden(MAPS.kulfonowo.npcs.find(n => n.id === 'tata'))"), 'u syna NPC taty znika, gdy prawdziwy tata gra');
     await key(page, 'x'); await page.waitForTimeout(200);
     // udawany tata: przyjmuje walkę i zawsze atakuje pierwszym ruchem
     await ev(page, `Team.partner = 'u-tata'; window.__sent = [];
