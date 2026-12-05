@@ -65,4 +65,5 @@ Do 5.12 chłopcy nie zgłosili ani jednego obowiązku. Logi bazy pokazały, że 
 - **Klawisz O** otwiera obowiązki prosto ze świata.
 - **Przypomnienie** po zalogowaniu i co 20 minut gry (tylko gdy coś zostało), z wyborem ZGŁOŚ TERAZ / PÓŹNIEJ.
 - Chłopiec w Kulfonowie nie mówi już, że obowiązki będą „w następnej wersji”.
+- **Większy bonus** za potwierdzony obowiązek: 1 SUPERKULA i 100 KD (wcześniej 1 KULFOKULA, której chłopcy już nie używali).
 - Format zapisu bez zmian, baza bez zmian.

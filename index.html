@@ -2065,7 +2065,9 @@ async function runNote(n) {
   if (n.battle) await startBattle({ trainer: n.battle });
   save();
 }
-const BONUS = { kula: ['KULFOKULA', g => G.bag.kula = (G.bag.kula || 0) + 1],
+// bonus za potwierdzony obowiązek (kolumna chores.bonus w bazie, dziś wszędzie 'kula')
+// od 0.9.1: 'kula' daje SUPERKULĘ i 100 KD – zwykłe KULFOKULE chłopców już nie cieszą
+const BONUS = { kula: ['SUPERKULA i 100 KD', g => { G.bag.superkula = (G.bag.superkula || 0) + 1; G.money += 100; }],
   mikstura: ['MIKSTURA', g => G.bag.mikstura = (G.bag.mikstura || 0) + 1],
   kd: ['100 KD', g => G.money += 100] };
 let syncing = false, syncAgain = false;

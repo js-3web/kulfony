@@ -80,7 +80,7 @@ async function until(page, code, ms = 15000, k = 'z') {
     check(await until(page, "stack.length && stack[stack.length-1] instanceof Menu && stack[stack.length-1].opts && stack[stack.length-1].opts[0] === 'ZGŁOŚ TERAZ'", 8000), 'przypomnienie po zalogowaniu daje wybór ZGŁOŚ TERAZ');
     await key(page, 'x');   // PÓŹNIEJ
     await page.waitForTimeout(300);
-    const kule0 = await ev(page, 'G.bag.kula || 0');
+    const kule0 = await ev(page, 'G.bag.superkula || 0'), kd0 = await ev(page, 'G.money');
     // klik myszką w przycisk pod ekranem otwiera ekran obowiązków
     await page.dispatchEvent('#dutyBtn', 'pointerdown'); await page.dispatchEvent('#dutyBtn', 'pointerup');
     check(await until(page, "stack.some(s => s instanceof ChoresScreen && s.data)", 3000, 'Shift'), 'przycisk otwiera ekran OBOWIĄZKI');
@@ -93,7 +93,7 @@ async function until(page, code, ms = 15000, k = 'z') {
     b = await btn(); check(/1\/4/.test(b.t), 'licznik po zgłoszeniu: „' + b.t + '”');
     // tata zatwierdza → powiadomienie na żywo → bonus
     await ev(page, '__db.approveAll()');
-    check(await until(page, '(G.bag.kula || 0) === ' + (kule0 + 1), 8000), 'po zatwierdzeniu +1 KULFOKULA w plecaku (' + kule0 + ' → ' + (await ev(page, 'G.bag.kula')) + ')');
+    check(await until(page, '(G.bag.superkula || 0) === ' + (kule0 + 1) + ' && G.money === ' + (kd0 + 100), 8000), 'po zatwierdzeniu +1 SUPERKULA i +100 KD (superkule ' + kule0 + ' → ' + (await ev(page, 'G.bag.superkula')) + ', KD ' + kd0 + ' → ' + (await ev(page, 'G.money')) + ')');
     check(await ev(page, '__db.chore_logs[0].bonus_taken === true'), 'bonus odebrany tylko raz (bonus_taken)');
     // klawisz O
     await until(page, 'scene === "overworld" && stack.length === 0 && !notes.length', 8000);
