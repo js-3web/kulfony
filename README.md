@@ -19,10 +19,11 @@ Gra w stylu klasycznych RPG z Game Boya dla Franka i Tymka. Punkty za prawdziwe 
 | `duo.js` | drużyna braci i walki 2 na 2 przez internet |
 | `config.js` | adres bazy i klucz publiczny (publiczny z założenia – zabezpieczenia są w bazie) |
 | `supabase.js` | biblioteka supabase-js 2.119.2 (kopia lokalna, bez zależności od zewnętrznych serwerów) |
+| `tests/` | testy bez internetu: walidator map, cykl obowiązku na podstawionej bazie (opis w `tests/README.md`) |
 | `supabase/schema.sql` | opis bazy danych i reguł bezpieczeństwa (RLS) z komentarzami |
 
 ## Jak to działa
-1. Chłopiec loguje się w grze → START → OBOWIĄZKI → zgłasza wykonane zadanie (punkty szare).
+1. Chłopiec loguje się w grze → przycisk **OBOWIĄZKI** pod ekranem gry (albo klawisz **O**, albo START → OBOWIĄZKI) → zgłasza wykonane zadanie (punkty szare).
 2. Tata loguje się jako TATA → panel → „Zaliczone”.
 3. W grze od razu pojawia się bonus. Przy ≥80% punktów w tygodniu – duża nagroda i 5 minut telefonu.
 
@@ -57,3 +58,12 @@ TELEPORT (do mapy albo do syna) • PRZEZ ŚCIANY • DLA SYNA: przywołaj do mn
 - **Warsztat wujka Jacka** (za domem babci): ukryte przejście. Podpowiedź: „w kącie, gdzie zawsze wieje” – szafa w prawym górnym rogu. Odsuń ją (A na szafie) → schody → Podziemia (dzikie Kulfony 30–38) → Legowisko.
 - **PYSIULEC** (#101, Lv 50): stary pies, który po pierwszej rundzie walki megaewoluuje w **WILKOŁAKA-PYSIOŁAKA**. Po złapaniu (i po każdej walce) wraca do postaci psa; w drużynie gracza też megaewoluuje w walce. To samo dotyczy KULFONIDASA złapanego przez gracza.
 - Kulfodex liczy teraz 101 Kulfonów.
+
+## Wersja 0.9.1 – obowiązki na wierzchu
+Do 5.12 chłopcy nie zgłosili ani jednego obowiązku. Logi bazy pokazały, że ekran OBOWIĄZKI w ogóle nie był otwierany – to nie był błąd, tylko schowana funkcja.
+- **Przycisk OBOWIĄZKI pod ekranem gry** (klikany myszką): pokazuje „zgłoszone x/4” i pulsuje, dopóki coś zostało; zielony, gdy wszystko zgłoszone.
+- **Klawisz O** otwiera obowiązki prosto ze świata.
+- **Przypomnienie** po zalogowaniu i co 20 minut gry (tylko gdy coś zostało), z wyborem ZGŁOŚ TERAZ / PÓŹNIEJ.
+- Chłopiec w Kulfonowie nie mówi już, że obowiązki będą „w następnej wersji”.
+- **Większy bonus** za potwierdzony obowiązek: 1 SUPERKULA i 100 KD (wcześniej 1 KULFOKULA, której chłopcy już nie używali).
+- Format zapisu bez zmian, baza bez zmian.

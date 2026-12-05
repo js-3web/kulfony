@@ -29,6 +29,10 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#000;bor
 .card button.sel{background:#f8d040}
 .card input{font-family:inherit;font-size:18px;padding:6px;margin:12px 0;width:14ch;display:block;margin-left:auto;margin-right:auto}
 #loginErr{color:#c02020;min-height:1.2em;font-size:14px}
+#dutyBtn{display:none;margin-top:6px;padding:7px 16px;background:#f8d040;color:#222;border:3px solid #303030;border-radius:8px;font-family:"Courier New",monospace;font-weight:bold;font-size:15px;cursor:pointer}
+#dutyBtn.all{background:#7fd08f}
+#dutyBtn.todo{animation:duty 1.6s ease-in-out infinite}
+@keyframes duty{50%{transform:scale(1.06);box-shadow:0 0 12px #f8d040}}
 #chat{display:none;flex-direction:column;margin-top:6px;font-family:"Courier New",monospace;font-size:13px;box-sizing:border-box}
 #chatLog{background:#10131c;border:2px solid #444;border-radius:6px;height:92px;overflow-y:auto;padding:4px 8px;color:#ddd}
 #chatLog .adm{color:#f8d040;font-weight:bold} #chatLog .me{color:#8fd0ff;font-weight:bold} #chatLog .nm{color:#9fe09f;font-weight:bold} #chatLog .sys{color:#999;font-style:italic} #chatLog .tm{color:#667}
@@ -40,8 +44,9 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#000;bor
 <body>
 <div id="wrap">
   <canvas id="c"></canvas>
+  <div id="dutyBtn" data-k="o" title="Klawisz O">OBOWIĄZKI</div>
   <div id="chat"><div id="chatLog"></div><div id="chatRow"><input id="chatIn" maxlength="200" placeholder="Napisz na czacie… (Enter – wyślij)" autocomplete="off"><span>T – pisz, Esc – wróć do gry</span></div></div>
-  <div id="help">Strzałki/WASD – ruch • Z/Spacja – A • X/Esc – B (trzymaj B = bieg) • Enter – START (menu) • M – muzyka • L – MILUCH (Franek)</div>
+  <div id="help">Strzałki/WASD – ruch • Z/Spacja – A • X/Esc – B (trzymaj B = bieg) • Enter – START (menu) • M – muzyka • O – OBOWIĄZKI • L – MILUCH (Franek)</div>
   <div id="pad">
     <div class="dpad">
       <div></div><div class="btn" data-k="up">▲</div><div></div>
@@ -104,7 +109,8 @@ const stack = [];    // stos widżetów (okienek) – aktywny jest ostatni
 function resize() {
   const pad = document.getElementById('pad');
   const chat = document.getElementById('chat'), chatOn = chat && chat.style.display === 'flex';
-  const padH = (getComputedStyle(pad).display === 'none' ? 40 : pad.offsetHeight + 10) + (chatOn ? 140 : 0);
+  const duty = document.getElementById('dutyBtn'), dutyH = duty && duty.style.display === 'block' ? duty.offsetHeight + 8 : 0;   // przycisk OBOWIĄZKI
+  const padH = (getComputedStyle(pad).display === 'none' ? 40 : pad.offsetHeight + 10) + (chatOn ? 140 : 0) + dutyH;
   const availH = innerHeight - padH - 20, availW = innerWidth - 16;
   const w = Math.max(160, Math.min(availW, availH * W / H));
   cv.style.width = w + 'px'; cv.style.height = (w * H / W) + 'px';
@@ -116,7 +122,7 @@ addEventListener('resize', resize);
 const keys = {}, pressed = new Set();
 const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left',
   ArrowRight: 'right', KeyD: 'right', KeyZ: 'a', Space: 'a', KeyX: 'b', Escape: 'b', Backspace: 'b',
-  Enter: 'start', KeyM: 'mute', KeyN: 'n', KeyU: 'u', KeyP: 'p', KeyG: 'g', KeyL: 'l',
+  Enter: 'start', KeyM: 'mute', KeyN: 'n', KeyU: 'u', KeyP: 'p', KeyG: 'g', KeyL: 'l', KeyO: 'o',
   Digit0: 'k0', Digit1: 'k1', Digit2: 'k2', Digit3: 'k3', Digit4: 'k4', Digit5: 'k5', Digit6: 'k6', Digit7: 'k7', Digit8: 'k8', Digit9: 'k9' };
 function press(k) {
   Sound.unlock();
@@ -728,7 +734,7 @@ const MAPS = {
       { id: 'prof', x: 16, y: 6, dir: 'down', pal: PAL.prof, talk: profTalk },
       { id: 'tata', x: 2, y: 7, dir: 'right', pal: PAL.tata, lines: ['TATA JAREK: Hej, mistrzu! Słyszałem, że dziś wyruszasz.', 'Pamiętaj: prawdziwy trener dba też o swoje obowiązki.', 'Kiedyś, gdy będziesz gotowy... zmierzysz się z moimi SUPERKULFONAMI. Hehe!'] },
       { id: 'k1', x: 12, y: 15, dir: 'left', pal: PAL.girl, lines: ['Słyszałam, że najwyższy trener w krainie to mistrz USZATEK.', 'Jego KULFONIDAS potrafi MEGAEWOLUOWAĆ! Brrr...'] },
-      { id: 'k2', x: 5, y: 12, dir: 'right', pal: PAL.boy, lines: ['Wiesz, że za prawdziwe obowiązki w domu można dostać bonusy w grze?', 'Podobno dzieje się to w następnej wersji... Ciekawe!'] },
+      { id: 'k2', x: 5, y: 12, dir: 'right', pal: PAL.boy, lines: ['Wiesz, że za prawdziwe obowiązki w domu można dostać bonusy w grze?', 'Zrobiłeś coś w domu? Naciśnij O albo przycisk OBOWIĄZKI pod ekranem.', 'Gdy TATA potwierdzi, bonus od razu wpada do plecaka!'] },
       { id: 'fish', x: 5, y: 14, dir: 'left', pal: PAL.fish, lines: ['W stawie żyją wodne KULFONY.', 'Ale bez wędki ich nie złowisz. Wędki będą w kolejnych miastach!'] }] },
   sciezka1: { name: 'ŚCIEŻKA 1', music: 'route', tiles: [
     'TTTTTT==TTTTTT',
@@ -971,6 +977,7 @@ function owUpdate() {
   if (take('start')) { script(startMenu); return; }
   if (take('a')) { script(interact); return; }
   if (take('l') && miluchOn()) { script(miluchUse); return; }
+  if (take('o') && Net.profile && !Net.isAdmin()) { script(choresMenu); return; }
   const d = keys.up ? 'up' : keys.down ? 'down' : keys.left ? 'left' : keys.right ? 'right' : null;
   if (d) tryMove(d); else PET.holdDir = null;
 }
@@ -1581,7 +1588,7 @@ function drawOW() {
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
   const tags = [];
-  if (Duty.total && Duty.done < Duty.total && !Spect.on) tags.push('OBOWIĄZKI ' + Duty.done + '/' + Duty.total);
+  if (Duty.total && Duty.done < Duty.total && !Spect.on) tags.push('OBOWIĄZKI ' + Duty.done + '/' + Duty.total + ' (O)');
   if (petOn() && !petLeft() && !MAPS[G.map].indoor) tags.push(PETS[G.pet.id].name + ': PRZYTUL!');
   if (miluchOn() && !miluchLeft()) tags.push('MILUCH: GOTOWY (L)');
   if (Events.on('xp2')) tags.push('2× PD'); if (Events.on('rzadkie')) tags.push('RZADKIE!');
@@ -1678,7 +1685,7 @@ function draw() {
   if (screenFlash) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
   if (FADE > 0) { ctx.globalAlpha = FADE; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
 }
-const VERSION = '0.9';
+const VERSION = '0.9.1';
 const reported = new Set();
 function reportErr(e) {   // każdy błąd raz: do konsoli i do bazy (client_errors)
   const msg = (e && (e.stack || e.message)) || String(e), key = msg.slice(0, 200);
@@ -1991,10 +1998,12 @@ async function onlineStart() {
   World.start(true);
   Events.load(false); Net.listenEvents(() => Events.load(true));
   await Duty.refresh();
-  if (Duty.total && Duty.done < Duty.total) notes.push({ lines: ['Dzisiejsze obowiązki: zgłoszone ' + Duty.done + ' z ' + Duty.total + '.', 'Gdy coś zrobisz w domu: START → OBOWIĄZKI. Za każde potwierdzone tata da bonus!'] });
+  Duty.remind(true);
   setInterval(() => Duty.refresh(), 120000);
+  setInterval(() => Duty.remind(false), DUTY_REMIND_MS);   // co 20 minut gry: „zrobiłeś coś w domu?”
 }
 // licznik dzisiejszych obowiązków (znacznik w rogu ekranu)
+const DUTY_REMIND_MS = 20 * 60000;
 const Duty = {
   done: 0, total: 0,
   async refresh() {
@@ -2004,6 +2013,27 @@ const Duty = {
       const today = ch.filter(c => c.days.includes(Net.dow()));
       this.total = today.length; this.done = today.filter(c => logs.some(l => l.chore_id === c.id && l.status !== 'odrzucone')).length;
     } catch (e) {}
+    this.button();
+  },
+  // duży przycisk pod ekranem gry: widać go cały czas, można kliknąć myszką
+  button() {
+    const b = document.getElementById('dutyBtn'); if (!b) return;
+    const on = !!Net.profile && !Net.isAdmin() && !Spect.on;
+    const was = b.style.display; b.style.display = on ? 'block' : 'none';
+    if (was !== b.style.display) resize();   // ekran gry robi miejsce na przycisk
+    if (!on) return;
+    const left = this.total - this.done;
+    b.textContent = !this.total ? 'OBOWIĄZKI (O)' : left > 0 ? 'OBOWIĄZKI ' + this.done + '/' + this.total + ' – zgłoś, co zrobiłeś (O)' : 'OBOWIĄZKI ' + this.done + '/' + this.total + ' – wszystko zgłoszone!';
+    b.className = !this.total ? '' : left > 0 ? 'todo' : 'all';
+  },
+  // przypomnienie w grze z wyborem „ZGŁOŚ TERAZ” (nie dokłada drugiego, jeśli jedno już czeka)
+  async remind(first) {
+    if (!Net.profile || Net.isAdmin() || Spect.on) return;
+    if (!first) await this.refresh();
+    if (!this.total || this.done >= this.total || notes.some(n => n.chores)) return;
+    notes.push({ chores: true, lines: first
+      ? ['Dzisiejsze obowiązki: zgłoszone ' + this.done + ' z ' + this.total + '.', 'Za każde potwierdzone przez TATĘ dostajesz bonus prosto do plecaka!']
+      : ['Hej, ' + G.name + '! Zrobiłeś już coś w domu?', 'Dziś zgłoszone: ' + this.done + ' z ' + this.total + '. Zgłoś i zgarnij bonus od TATY!'] });
   }
 };
 function loginScreen() {
@@ -2029,12 +2059,15 @@ async function runNote(n) {
   if (n.invite) { await Team.answer(n.invite); return; }
   Sound.sfx('up');
   await sayAll(n.lines || []);
+  if (n.chores) { if ((await choose(['ZGŁOŚ TERAZ', 'PÓŹNIEJ'], { x: 172, y: 150, w: 144, cancel: 1 })) === 0) await choresMenu(); return; }
   if (n.warp) await warpTo(n.warp);
   if (n.wild) { if (G.party.some(m => m.hp > 0)) await startBattle({ wild: makeMon(n.wild.id, Math.max(2, Math.min(100, n.wild.lvl))) }); else await say('...ale twoje Kulfony nie mają sił. Uciekł!'); }
   if (n.battle) await startBattle({ trainer: n.battle });
   save();
 }
-const BONUS = { kula: ['KULFOKULA', g => G.bag.kula = (G.bag.kula || 0) + 1],
+// bonus za potwierdzony obowiązek (kolumna chores.bonus w bazie, dziś wszędzie 'kula')
+// od 0.9.1: 'kula' daje SUPERKULĘ i 100 KD – zwykłe KULFOKULE chłopców już nie cieszą
+const BONUS = { kula: ['SUPERKULA i 100 KD', g => { G.bag.superkula = (G.bag.superkula || 0) + 1; G.money += 100; }],
   mikstura: ['MIKSTURA', g => G.bag.mikstura = (G.bag.mikstura || 0) + 1],
   kd: ['100 KD', g => G.money += 100] };
 let syncing = false, syncAgain = false;
@@ -2153,7 +2186,7 @@ async function choresMenu() {
       // NIE jest pierwsze: podwójne wciśnięcie A nie zgłosi niczego przez przypadek
       const ok = await choose(['NIE', 'TAK'], { x: 228, y: 120, w: 88, cancel: 0, prompt: 'Na pewno zrobione: „' + c.name + '”?', promptW: 200 });
       if (ok === 1) {
-        try { await Net.report(c.id); Sound.sfx('up'); await say('Zgłoszone! Punkty są szare, dopóki TATA nie potwierdzi.'); }
+        try { await Net.report(c.id); Sound.sfx('up'); await sayAll(['Zgłoszone! Punkty są szare, dopóki TATA nie potwierdzi.', 'Gdy potwierdzi, bonus wpadnie do plecaka od razu – nawet w trakcie gry!']); }
         catch (e) { await say('Nie udało się zgłosić. Sprawdź internet.'); }
       }
     }
