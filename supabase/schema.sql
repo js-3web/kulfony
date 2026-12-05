@@ -275,3 +275,8 @@ create policy client_errors_admin on public.client_errors for select to authenti
 create index if not exists client_errors_created on public.client_errors (created_at desc);
 grant insert, select on public.client_errors to authenticated;
 grant usage on sequence public.client_errors_id_seq to authenticated;
+
+-- ---------- wersja 0.10: tata gra swoją postacią ----------
+-- Bez zmian w bazie. Zapis taty to zwykły wiersz w public.saves z jego id
+-- (reguły saves_write / saves_upd: player = auth.uid()). Walki 2 na 2 z trenerami
+-- idą tym samym prywatnym kanałem „kulfony:swiat” co dotychczasowe walki drużynowe.

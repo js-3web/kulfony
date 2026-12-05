@@ -13,7 +13,7 @@ KULFONY_SAVES=/tmp/zapisy.json node tests/run.js   # dodatkowo: start z prawdziw
 
 | Plik | Co robi |
 |---|---|
-| `run.js` | uruchamia przeglądarkę i wszystkie testy, na końcu pisze „WSZYSTKO OK” albo liczbę błędów |
+| `run.js` | uruchamia przeglądarkę i wszystkie testy (od 0.10 także tryb gry taty i walka 2 na 2 z trenerem), na końcu pisze „WSZYSTKO OK” albo liczbę błędów |
 | `validate-maps.js` | walidator map: wymiary, przejścia, drzwi, postacie, gatunki, czy każdy Kulfon da się zdobyć |
 | `fake-supabase.js` | podstawiona baza: logowanie, tabele, funkcje `take_bonus` itd., „tata zatwierdza” (`__db.approveAll()`) |
 

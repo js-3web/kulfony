@@ -12,7 +12,7 @@
     me: null,   // zalogowany użytkownik (id)
     profiles: [{ id: uid.FRANEK, name: 'FRANEK', role: 'gracz' }, { id: uid.TYMEK, name: 'TYMEK', role: 'gracz' }, { id: uid.TATA, name: 'TATA JAREK', role: 'admin' }],
     chores: [1, 2, 3, 4].map(i => ({ id: i, name: ['Granie na instrumencie (10 min)', 'Ćwiczenia od fizjoterapeuty', 'Spakowanie plecaka', 'Odrobienie lekcji'][i - 1], points: 10, days: [1, 2, 3, 4, 5, 6, 7], bonus: 'kula', active: true })),
-    chore_logs: [], saves: [], gifts: [], chat: [], world_events: [], weekly_rewards: [], client_errors: [], save_backups: [],
+    chore_logs: [], saves: [], gifts: [], chat: [], world_events: [], weekly_rewards: [], client_errors: [], save_backups: [], week_summary: [],
     listeners: [], nextId: 1, calls: []
   };
   // gotowe zapisy (tworzone dopiero przy pierwszym odczycie – wtedy gra jest już wczytana)
